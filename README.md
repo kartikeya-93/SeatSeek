@@ -39,3 +39,23 @@ To review misses with the images side by side, start `jupyter lab` and open [the
 - Report Recall@1, Recall@5, and Recall@10 as the share of queries with at least one match in the first 1, 5, or 10 results. Each gallery contains one fewer image than the sample.
 
 The default output folder is `results/clip-vit-b32/`. It contains `metrics.json`, `sample.csv`, and `failures.json`. The failures include each top-1 miss, its top retrieved images, and the rank of its first correct match.
+
+## Build and search the catalogue
+
+Start PostgreSQL with pgvector and set the connection URL in the project environment.
+
+```sh
+docker compose up -d --wait db
+export SEATSEEK_DATABASE_URL='postgresql://seatseek:seatseek@127.0.0.1:5432/seatseek'
+```
+
+Alternatively, apply `db/schema.sql` to a PostgreSQL database with pgvector installed and set `SEATSEEK_DATABASE_URL` to its connection URL. [pgvector setup](https://github.com/pgvector/pgvector#installation)
+
+```sh
+python -m ml.index_catalogue index
+python -m ml.index_catalogue search /path/to/chair.jpg
+```
+
+The index command defaults to the baseline's `sample.csv`. Supply `--manifest` and `--dataset` to index a different catalogue. The CSV needs `product_id` and `path` columns, with each image path relative to the dataset root. Rerunning the command updates existing paths, keeps their item IDs, and inserts new paths.
+
+Search returns up to 12 photos ranked by cosine similarity. Use `--limit` to change the number of results.
