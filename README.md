@@ -1,0 +1,41 @@
+# SeatSeek
+
+SeatSeek is a visual search project for chairs. The first milestone measures how often pretrained CLIP ViT-B/32 retrieves another photo of the same chair product. [CLIP model card](https://huggingface.co/openai/clip-vit-base-patch32)
+
+## Initial results
+
+The seed-42 run evaluated 2,000 held-out photos across 356 chair products.
+
+| Recall@1 | Recall@5 | Recall@10 |
+| ---: | ---: | ---: |
+| 77.15% | 88.15% | 91.45% |
+
+The first result showed a different product for 457 queries. The notebook displays a sample of these misses alongside the first correct match.
+
+## Run the baseline
+
+Set up Python 3.11 or newer from the project root.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r ml/requirements.txt
+```
+
+Download the Stanford Online Products archive and extract it so `data/Stanford_Online_Products/` contains `Ebay_train.txt`, `Ebay_test.txt`, and `chair_final/`. The archive is about 2.9 GB. Alternatively, pass the extracted folder to `--dataset`. [Stanford project page](https://cvgl.stanford.edu/projects/lifted_struct/) · [Authors’ download mirrors](https://github.com/rksltnl/Deep-Metric-Learning-CVPR16#stanford-online-products-dataset)
+
+```sh
+python -m ml.evaluate
+```
+
+The first run downloads the pretrained checkpoint into `data/huggingface/`. The runner automatically selects CUDA, Apple MPS, or CPU. Use `--max-images 40` for a quick trial or `--device cpu` to select the CPU explicitly. Set `--output` to keep runs in separate directories.
+
+To review misses with the images side by side, start `jupyter lab` and open [the baseline notebook](ml/notebooks/01_baseline.ipynb).
+
+## Evaluation protocol
+
+- Select up to 2,000 images using seed 42 and the official test split. Sample whole products with at least two views and check their IDs against the training split.
+- Embed each photo once. Rank every other photo by cosine similarity. A match is any image with the query's product ID. Break exact similarity ties by ascending image ID.
+- Report Recall@1, Recall@5, and Recall@10 as the share of queries with at least one match in the first 1, 5, or 10 results. Each gallery contains one fewer image than the sample.
+
+The default output folder is `results/clip-vit-b32/`. It contains `metrics.json`, `sample.csv`, and `failures.json`. The failures include each top-1 miss, its top retrieved images, and the rank of its first correct match.
