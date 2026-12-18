@@ -30,11 +30,7 @@ Open `http://127.0.0.1:8080` for the app and `http://127.0.0.1:8080/api/docs` fo
 The [demo catalogue](demo/catalogue.csv) contains five generated chair photos. Use the `seatseek-demo` Compose project to give it its own database. The built-in sample photo is a query you can use to try the catalogue.
 
 ```sh
-export SEATSEEK_CATALOGUE_DIR="$PWD/demo"
-export SEATSEEK_WEB_PORT=8090
-export SEATSEEK_DB_PORT=55433
-docker compose -p seatseek-demo up --build -d --wait --wait-timeout 600
-docker compose -p seatseek-demo run --rm -e HF_HUB_OFFLINE=1 api python -m ml.index_catalogue index --manifest /catalogue/catalogue.csv
+sh scripts/start-demo.sh
 ```
 
 Open `http://127.0.0.1:8090` to try image search and feedback. To share a temporary public demo from the running machine, Cloudflare Quick Tunnels can provide a free URL without an account or a domain. The URL works while the tunnel and app are running. [Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
@@ -42,6 +38,15 @@ Open `http://127.0.0.1:8090` to try image search and feedback. To share a tempor
 For a hosted demo, an Oracle Cloud Always Free Ampere A1 VM can run the same Compose stack. Oracle currently documents an allowance equivalent to 2 OCPUs and 12 GB of RAM in the account’s home region. Capacity varies by region, and Oracle can reclaim idle instances. [Oracle Always Free resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)
 
 The [image prompts](demo/image-prompts.md) document how the catalogue photos were made.
+
+## Try SeatSeek in GitHub Codespaces
+
+Use a personal GitHub account with included Codespaces usage. If your account has a payment method, set a **$0 Codespaces budget** with **Stop usage when budget limit is reached** enabled before creating the Codespace. [Included usage](https://docs.github.com/en/codespaces/troubleshooting/troubleshooting-included-usage) · [GitHub billing settings](https://github.com/settings/billing)
+
+1. Open the [SeatSeek Codespace creation page](https://codespaces.new/kartikeya-93/SeatSeek/tree/main) and choose a **2-core** machine.
+2. In the browser terminal, run `sh scripts/start-demo.sh`. First startup builds the containers, downloads CLIP, and indexes the five generated chairs.
+3. In the **Ports** tab, open the **SeatSeek demo** link for port `8090`. To share it, change that port’s visibility to **Public**. The address works while the Codespace is running. [Port forwarding](https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace)
+4. Stop the Codespace when you finish to pause compute usage. Delete it when you’re done with the demo to free up its storage. [Managing Codespaces usage](https://docs.github.com/en/codespaces/troubleshooting/troubleshooting-included-usage)
 
 ## Run the baseline
 
