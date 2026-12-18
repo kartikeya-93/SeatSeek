@@ -1,6 +1,6 @@
 """Build a reproducible chair sample from the Stanford Online Products split."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from random import Random
@@ -59,26 +59,57 @@ def sample_test_chairs(root: Path, max_images: int = 2_000, seed: int = 42) -> l
     if {image.product_id for image in train} & {image.product_id for image in test}:
         raise ValueError("The training and test indexes share chair product IDs.")
 
+    return sample_chair_products(root, test, max_images, seed)
+
+
+def split_training_chairs(
+    root: Path, seed: int, max_train_images: int | None, max_validation_images: int | None,
+) -> tuple[list[ChairImage], list[ChairImage]]:
+    """Split the official training images into product-disjoint fit and validation sets."""
+    images = read_chair_index(root / "Ebay_train.txt")
+    counts = Counter(image.product_id for image in images)
+    product_ids = sorted(product_id for product_id, count in counts.items() if count >= 2)
+    if len(product_ids) < 4:
+        raise ValueError("Training and validation require at least four products with multiple views.")
+    Random(seed).shuffle(product_ids)
+    validation_count = min(len(product_ids) - 2, max(2, round(len(product_ids) * 0.15)))
+    validation_ids = set(product_ids[:validation_count])
+    training = [image for image in images if image.product_id not in validation_ids]
+    validation = [image for image in images if image.product_id in validation_ids]
+    return (
+        sample_chair_products(root, training, max_train_images, seed),
+        sample_chair_products(root, validation, max_validation_images, seed),
+    )
+
+
+def sample_chair_products(
+    root: Path, images: list[ChairImage], max_images: int | None, seed: int,
+) -> list[ChairImage]:
+    if max_images is None:
+        max_images = len(images)
+    if max_images < 4:
+        raise ValueError("Max images must be at least four to include two products with matches.")
+
     groups = defaultdict(list)
-    for image in test:
+    for image in images:
         groups[image.product_id].append(image)
 
     product_ids = sorted(product_id for product_id, images in groups.items() if len(images) >= 2)
     smallest = sorted(product_ids, key=lambda product_id: len(groups[product_id]))[:2]
     if len(smallest) < 2 or sum(len(groups[product_id]) for product_id in smallest) > max_images:
-        raise ValueError("Two complete test products are required. Check the index or increase --max-images.")
+        raise ValueError("Two complete chair products are required. Check the index or increase the image limit.")
     Random(seed).shuffle(product_ids)
 
     sample = []
     for product_id in product_ids:
-        images = groups[product_id]
+        views = groups[product_id]
         remaining = max_images - len(sample)
         if not sample:
             # Leave room for the smallest other product when taking the first group.
             partner_id = smallest[1] if product_id == smallest[0] else smallest[0]
             remaining -= len(groups[partner_id])
-        if len(images) <= remaining:
-            sample.extend(images)
+        if len(views) <= remaining:
+            sample.extend(views)
 
     for image in sample:
         if not (root / image.path).is_file():

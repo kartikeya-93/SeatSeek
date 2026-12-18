@@ -104,3 +104,25 @@ The built-in ImageGen tool generated the photo in `frontend/public/sample-chair.
 > Use case: product-mockup. Asset: hero and searchable sample photo for an editorial furniture search interface. Create a photorealistic magazine-quality image of one sculptural vintage lounge chair with saddle-cognac leather and a dark walnut frame, viewed in a three-quarter angle, centered with its legs completely visible. Set it in a bright minimal studio with a warm muted ochre plaster wall and matching matte floor, a soft diagonal shadow from high window light, realistic materials, and breathing room around the entire chair. Square composition suitable for a web tile. No props, people, text, logos, borders, or watermark.
 
 </details>
+
+## Compare and adapt the retrieval models
+
+Run the research experiment from the project root with the ML environment and the Stanford Online Products chair images.
+
+```sh
+python -m ml.train
+```
+
+The experiment compares CLIP ViT-B/32 with DINOv2-Small on the same chair photos. It sets aside 15% of the official training product IDs for validation. It uses validation Recall@1, then Recall@5 and Recall@10, to choose a backbone and a training epoch. It evaluates both pretrained models and the selected projection on the original 2,000-photo test sample. [DINOv2 model](https://huggingface.co/facebook/dinov2-small)
+
+The experiment freezes the selected encoder and trains an identity-initialized linear projection with a supervised contrastive loss. Different photos of the same product are positives. The checkpoint stores the projection matrix and its backbone revision. [Supervised contrastive learning](https://arxiv.org/abs/2004.11362)
+
+The seed-42 experiment selected CLIP and epoch eight on validation. Its projection trained on 4,933 photos and used 912 for validation. On the original 2,000-photo catalogue test set it corrected 225 first-result misses and introduced 31 new ones.
+
+| Model | Recall@1 | Recall@5 | Recall@10 |
+| --- | ---: | ---: | ---: |
+| Pretrained CLIP ViT-B/32 | 77.15% | 88.15% | 91.45% |
+| Pretrained DINOv2-Small | 68.00% | 82.00% | 86.20% |
+| CLIP ViT-B/32 with learned projection | 86.85% | 93.90% | 95.95% |
+
+`results/metric-learning/` holds `report.json`, `splits.csv`, `projection.npz`, and the before-and-after first-result misses. Use `--epochs`, `--max-train-images`, `--max-validation-images`, and `--max-test-images` for smaller runs. Use `--output` to keep runs in separate folders.
