@@ -13,6 +13,8 @@ CHAIR_STYLES = {
     "beige fabric lounge chair": ("with wooden armrests", "with a reclined back"),
     "grey fabric armchair": ("with wide padded arms", "with tapered wooden legs"),
     "green velvet accent chair": ("with a curved back", "with brass legs"),
+    "olive green upholstered armchair with a rounded back": (),
+    "olive green upholstered armchair with padded arms and a rounded back": (),
     "olive green swivel chair": ("with a rounded back", "with a round swivel base"),
     "blue velvet accent chair": ("with channel tufting", "with tapered legs"),
     "brown leather lounge chair": ("with a low-profile wooden frame", "with wooden armrests and tapered legs", "with a black metal frame"),
@@ -50,6 +52,26 @@ SHOPPING_STYLES = {
     ProductCategory.SOFA: SOFA_STYLES,
 }
 
+STYLE_NOUNS = {
+    ProductCategory.CHAIR: "armchair",
+    ProductCategory.SOFA: "sofa",
+}
+
+# These details can describe either category without assuming a seat count or mechanism.
+SHARED_STYLES = (
+    "olive green upholstered {product} with padded arms and a rounded back",
+    "olive green upholstered {product} with a rounded back",
+    "cream upholstered {product} with a rounded back and padded arms",
+    "beige upholstered {product} with rounded arms and loose cushions",
+    "grey upholstered {product} with padded arms",
+    "blue upholstered {product} with a tufted back",
+    "brown leather {product} with an open wooden frame",
+    "brown leather {product} with tapered wooden legs and sloping arms",
+    "black leather {product} with padded square arms",
+    "rust upholstered {product} with open wooden arms",
+)
+STYLE_TRANSFER_MARGIN = 0.025
+
 
 class ProductShopping:
     def __init__(self):
@@ -62,28 +84,36 @@ class ProductShopping:
         model = CLIPTextModelWithProjection.from_pretrained(
             MODEL_ID, revision=MODEL_REVISION, cache_dir=MODEL_CACHE, use_safetensors=False,
         ).eval()
-        self.phrases = {}
-        self.embeddings = {}
-        self.style_offsets = {}
-        with torch.inference_mode():
-            for category, styles in SHOPPING_STYLES.items():
-                phrases = []
-                offsets = [0]
-                for base, details in styles.items():
-                    phrases.append(base)
-                    phrases.extend(f"{base} {detail}" for detail in details)
-                    offsets.append(len(phrases))
 
-                batches = []
+        def encode(phrases: list[str]) -> np.ndarray:
+            batches = []
+            with torch.inference_mode():
                 for start in range(0, len(phrases), 32):
                     prompts = [f"a product photo of a {phrase}" for phrase in phrases[start:start + 32]]
                     inputs = tokenizer(prompts, padding=True, return_tensors="pt")
                     features = model(**inputs).text_embeds.float()
                     batches.append(torch.nn.functional.normalize(features, dim=1).numpy())
+            return np.concatenate(batches)
 
-                self.phrases[category] = phrases
-                self.embeddings[category] = np.concatenate(batches)
-                self.style_offsets[category] = offsets
+        self.phrases = {}
+        self.embeddings = {}
+        self.style_offsets = {}
+        for category, styles in SHOPPING_STYLES.items():
+            phrases = []
+            offsets = [0]
+            for base, details in styles.items():
+                phrases.append(base)
+                phrases.extend(f"{base} {detail}" for detail in details)
+                offsets.append(len(phrases))
+
+            self.phrases[category] = phrases
+            self.embeddings[category] = encode(phrases)
+            self.style_offsets[category] = offsets
+
+        self.shared_style_embeddings = {
+            category: encode([style.format(product=noun) for style in SHARED_STYLES])
+            for category, noun in STYLE_NOUNS.items()
+        }
 
     def phrase(self, image_embedding: np.ndarray, category: ProductCategory) -> str:
         scores = self.embeddings[category] @ image_embedding
@@ -92,4 +122,18 @@ class ProductShopping:
         best_style = int(scores[offsets[:-1]].argmax())
         start, stop = offsets[best_style:best_style + 2]
         best_phrase = start + int(scores[start:stop].argmax())
+        product = STYLE_NOUNS.get(category)
+        if product is None:
+            return self.phrases[category][best_phrase]
+
+        # A description can fit the reference photo better when scored with its original furniture type.
+        # Transfer its visual details to the requested category when the difference is clear.
+        style_scores = {kind: vectors @ image_embedding for kind, vectors in self.shared_style_embeddings.items()}
+        source_category = max(style_scores, key=lambda kind: style_scores[kind].max())
+        source_scores = style_scores[source_category]
+        style_index = int(source_scores.argmax())
+        score_gap = source_scores[style_index] - scores[best_phrase]
+        if source_category != category and score_gap >= STYLE_TRANSFER_MARGIN:
+            return SHARED_STYLES[style_index].format(product=product)
+
         return self.phrases[category][best_phrase]
