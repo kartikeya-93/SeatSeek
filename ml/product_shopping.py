@@ -1,8 +1,9 @@
-"""Match a chair photo to a short shopping phrase with CLIP."""
+"""Match a product photo to a shopping phrase in the selected category."""
 
 import numpy as np
 
 from ml.clip_embedder import MODEL_CACHE, MODEL_ID, MODEL_REVISION
+from ml.product_categories import ProductCategory
 
 
 CHAIR_PHRASES = (
@@ -31,7 +32,26 @@ CHAIR_PHRASES = (
 )
 
 
-class ChairShopping:
+SOFA_PHRASES = (
+    "brown leather two seater sofa",
+    "cognac leather three seater sofa",
+    "black leather three seater sofa",
+    "beige linen sectional sofa with chaise",
+    "grey fabric corner sofa",
+    "cream boucle sofa",
+    "olive green velvet loveseat",
+    "blue velvet sofa",
+    "curved fabric sofa",
+    "wooden frame sofa with cushions",
+)
+
+SHOPPING_PHRASES = {
+    ProductCategory.CHAIR: CHAIR_PHRASES,
+    ProductCategory.SOFA: SOFA_PHRASES,
+}
+
+
+class ProductShopping:
     def __init__(self):
         import torch
         from transformers import CLIPTextModelWithProjection, CLIPTokenizerFast
@@ -42,12 +62,14 @@ class ChairShopping:
         model = CLIPTextModelWithProjection.from_pretrained(
             MODEL_ID, revision=MODEL_REVISION, cache_dir=MODEL_CACHE, use_safetensors=False,
         ).eval()
-        prompts = [f"a product photo of a {phrase}" for phrase in CHAIR_PHRASES]
-        inputs = tokenizer(prompts, padding=True, return_tensors="pt")
+        self.embeddings = {}
         with torch.inference_mode():
-            features = model(**inputs).text_embeds.float()
-            self.embeddings = torch.nn.functional.normalize(features, dim=1).numpy()
+            for category, phrases in SHOPPING_PHRASES.items():
+                prompts = [f"a product photo of a {phrase}" for phrase in phrases]
+                inputs = tokenizer(prompts, padding=True, return_tensors="pt")
+                features = model(**inputs).text_embeds.float()
+                self.embeddings[category] = torch.nn.functional.normalize(features, dim=1).numpy()
 
-    def phrase(self, image_embedding: np.ndarray) -> str:
-        scores = self.embeddings @ image_embedding
-        return CHAIR_PHRASES[int(scores.argmax())]
+    def phrase(self, image_embedding: np.ndarray, category: ProductCategory) -> str:
+        scores = self.embeddings[category] @ image_embedding
+        return SHOPPING_PHRASES[category][int(scores.argmax())]

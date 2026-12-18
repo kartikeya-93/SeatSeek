@@ -1,6 +1,7 @@
 """Index catalogue images or search the catalogue with a photo."""
 
 import argparse
+from collections import defaultdict
 import csv
 import json
 import logging
@@ -9,13 +10,14 @@ from pathlib import Path
 
 import psycopg
 
-from db.catalogue import find_neighbours, upsert_items
+from db.catalogue import ensure_category_column, find_neighbours, upsert_items
 from ml.clip_embedder import ClipEmbedder
 from ml.evaluate import DEFAULT_DATASET, DEFAULT_OUTPUT
 from ml.prepare_data import sample_test_chairs
+from ml.product_categories import ProductCategory
 
 
-def read_manifest(manifest: Path, dataset: Path) -> list[tuple[int, str]]:
+def read_manifest(manifest: Path, dataset: Path) -> list[tuple[int, str, ProductCategory]]:
     dataset = dataset.resolve()
     entries = {}
     with manifest.open(newline="", encoding="utf-8-sig") as stream:
@@ -35,14 +37,20 @@ def read_manifest(manifest: Path, dataset: Path) -> list[tuple[int, str]]:
             if not product.isascii() or not product.isdecimal() or not 0 < int(product) < 2**31:
                 raise ValueError(f"Expected a positive PostgreSQL integer at {manifest}:{reader.line_num}.")
 
+            category_name = (line.get("category") or "").strip() or ProductCategory.CHAIR
+            try:
+                category = ProductCategory(category_name)
+            except ValueError as error:
+                raise ValueError(f"Unsupported category {category_name!r} at {manifest}:{reader.line_num}.") from error
+
             key = path.as_posix()
             if key in entries:
                 raise ValueError(f"Duplicate image path at {manifest}:{reader.line_num}: {key}")
-            entries[key] = int(product)
+            entries[key] = (int(product), category)
 
     if not entries:
         raise ValueError(f"No catalogue images found in {manifest}.")
-    return [(product_id, path) for path, product_id in sorted(entries.items())]
+    return [(product_id, path, category) for path, (product_id, category) in sorted(entries.items())]
 
 
 def index_catalogue(
@@ -55,14 +63,17 @@ def index_catalogue(
         entries = read_manifest(manifest, dataset)
     else:
         images = sample_test_chairs(dataset, max_images=stanford_test_sample)
-        entries = [(image.product_id, image.path) for image in sorted(images, key=lambda image: image.path)]
+        entries = [(image.product_id, image.path, ProductCategory.CHAIR) for image in sorted(images, key=lambda image: image.path)]
+
+    vectors = ClipEmbedder(device).encode([dataset / path for _, path, _ in entries], batch_size)
+    rows_by_category = defaultdict(list)
+    for (product_id, path, category), vector in zip(entries, vectors, strict=True):
+        rows_by_category[category].append((product_id, path, vector))
+
     with psycopg.connect(dsn) as conn:
-        vectors = ClipEmbedder(device).encode([dataset / path for _, path in entries], batch_size)
-        rows = (
-            (product_id, path, vector)
-            for (product_id, path), vector in zip(entries, vectors, strict=True)
-        )
-        upsert_items(conn, rows)
+        ensure_category_column(conn)
+        for category, rows in rows_by_category.items():
+            upsert_items(conn, rows, category=category)
     return len(entries)
 
 
@@ -80,6 +91,7 @@ def main() -> None:
     search = subcommands.add_parser("search", help="Print the closest catalogue photos as JSON.")
     search.add_argument("image", type=Path)
     search.add_argument("--limit", type=int, default=12)
+    search.add_argument("--category", type=ProductCategory, choices=list(ProductCategory))
 
     for command in (index, search):
         command.add_argument("--device", choices=("auto", "cpu", "mps", "cuda"), default="auto")
@@ -102,9 +114,10 @@ def main() -> None:
                 raise FileNotFoundError(f"Missing query image: {args.image}")
             if args.limit < 1:
                 raise ValueError("Result limit must be positive.")
+            embedding = ClipEmbedder(args.device).encode([args.image])[0]
             with psycopg.connect(dsn) as conn:
-                embedding = ClipEmbedder(args.device).encode([args.image])[0]
-                print(json.dumps(find_neighbours(conn, embedding, args.limit), indent=2))
+                ensure_category_column(conn)
+                print(json.dumps(find_neighbours(conn, embedding, args.limit, category=args.category), indent=2))
     except (OSError, ImportError, ValueError, psycopg.Error) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
 

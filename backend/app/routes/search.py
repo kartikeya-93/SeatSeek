@@ -11,6 +11,7 @@ from backend.app.db import database
 from backend.app.schemas import MAX_ITEM_ID, SearchMatch, ShoppingSearch
 from db.catalogue import find_neighbours
 from ml.clip_embedder import prepare_rgb_image
+from ml.product_categories import ProductCategory
 
 
 router = APIRouter()
@@ -26,17 +27,21 @@ CATALOGUE_MEDIA_TYPES = {
 
 
 @router.post("/search", max_body_size=MAX_UPLOAD_BYTES + 64 * 1024)
-def search(request: Request, file: Annotated[UploadFile, File()]) -> list[SearchMatch]:
-    return find_matches(request, encode_upload(request, file))
+def search(
+    request: Request, file: Annotated[UploadFile, File()], category: ProductCategory = ProductCategory.CHAIR,
+) -> list[SearchMatch]:
+    return find_matches(request, encode_upload(request, file), category)
 
 
 @router.post("/search/with-shopping", max_body_size=MAX_UPLOAD_BYTES + 64 * 1024)
-def search_with_shopping(request: Request, file: Annotated[UploadFile, File()]) -> ShoppingSearch:
+def search_with_shopping(
+    request: Request, file: Annotated[UploadFile, File()], category: ProductCategory = ProductCategory.CHAIR,
+) -> ShoppingSearch:
     embedding = encode_upload(request, file)
-    shopping = request.app.state.chair_shopping
+    shopping = request.app.state.product_shopping
     return ShoppingSearch(
-        matches=find_matches(request, embedding),
-        shopping_query=shopping.phrase(embedding) if shopping is not None else None,
+        matches=find_matches(request, embedding, category),
+        shopping_query=shopping.phrase(embedding, category) if shopping is not None else None,
     )
 
 
@@ -60,9 +65,9 @@ def encode_upload(request: Request, file: UploadFile) -> np.ndarray:
         return request.app.state.embedder.encode_rgb_images([rgb])[0]
 
 
-def find_matches(request: Request, embedding: np.ndarray) -> list[SearchMatch]:
+def find_matches(request: Request, embedding: np.ndarray, category: ProductCategory) -> list[SearchMatch]:
     with database(request) as connection:
-        matches = find_neighbours(connection, embedding)
+        matches = find_neighbours(connection, embedding, category=category)
 
     return [
         SearchMatch(

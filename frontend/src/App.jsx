@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { CodeXml, ImageIcon, LoaderCircle, RotateCcw, ScanSearch, Search, Upload as UploadIcon } from 'lucide-react';
-import { searchChairs } from './api.js';
+import { searchProducts } from './api.js';
 import Cropper, { cropPhoto, FULL_CROP } from './components/Cropper.jsx';
 import ResultsGrid from './components/ResultsGrid.jsx';
 import Upload from './components/Upload.jsx';
 
-const SAMPLE_SRC = `${import.meta.env.BASE_URL}sample-chair.jpg`;
+const CATEGORIES = {
+  chair: { label: 'Chairs', title: 'Chair', sampleAlt: 'Cognac leather lounge chair with a walnut frame' },
+  sofa: { label: 'Sofas', title: 'Sofa', sampleAlt: 'Brown leather two-seat sofa with tapered wooden legs' },
+};
 const FORMATS = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_UPLOAD_BYTES = 10 * 1024 ** 2;
 
@@ -14,12 +17,15 @@ export default function App() {
   const photo = useRef(null);
   const cropHeading = useRef(null);
   const resultsHeading = useRef(null);
+  const [category, setCategory] = useState('chair');
   const [source, setSource] = useState(null);
   const [crop, setCrop] = useState(FULL_CROP);
   const [ready, setReady] = useState(false);
   const [searching, setSearching] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
+  const categoryDetails = CATEGORIES[category];
+  const sampleUrl = `${import.meta.env.BASE_URL}sample-${category}.jpg`;
 
   useEffect(() => {
     if (!source) return;
@@ -44,6 +50,25 @@ export default function App() {
     setError('');
   }
 
+  function openSample(sampleCategory) {
+    openPhoto({
+      name: `Sample ${sampleCategory}.jpg`,
+      url: `${import.meta.env.BASE_URL}sample-${sampleCategory}.jpg`,
+      isSample: true,
+    });
+  }
+
+  function changeCategory(event) {
+    const next = event.target.value;
+    setCategory(next);
+    if (source?.isSample) {
+      openSample(next);
+    } else {
+      setResult(null);
+      setError('');
+    }
+  }
+
   function chooseFile(files) {
     if (files.length === 0) return;
     if (files.length > 1) {
@@ -66,7 +91,7 @@ export default function App() {
     setError('');
     setResult(null);
     try {
-      setResult(await searchChairs(await cropPhoto(photo.current, crop)));
+      setResult(await searchProducts(await cropPhoto(photo.current, crop), category));
     } catch (failure) {
       setError(failure.message);
     } finally {
@@ -75,6 +100,16 @@ export default function App() {
   }
 
   const pickPhoto = () => input.current.click();
+  const categoryPicker = (
+    <label className="category-picker">
+      Category
+      <select value={category} onChange={changeCategory} disabled={searching}>
+        {Object.entries(CATEGORIES).map(([value, details]) => (
+          <option key={value} value={value}>{details.label}</option>
+        ))}
+      </select>
+    </label>
+  );
 
   return (
     <>
@@ -95,7 +130,7 @@ export default function App() {
           ref={input}
           type="file"
           accept="image/jpeg,image/png,image/webp"
-          aria-label="Choose a chair photo"
+          aria-label="Choose a product photo"
           hidden
           onChange={(event) => {
             chooseFile(event.currentTarget.files);
@@ -108,7 +143,7 @@ export default function App() {
             <div className="workspace-heading">
               <div>
                 <h1 id="crop-title" ref={cropHeading} tabIndex={-1}>Crop your photo</h1>
-                <p>Drag the crop handles to frame the chair.</p>
+                <p>Drag the crop handles to frame the {category}.</p>
               </div>
               <button type="button" className="button button-secondary" onClick={pickPhoto} disabled={searching}>
                 <UploadIcon size={17} aria-hidden="true" /> Change photo
@@ -133,6 +168,7 @@ export default function App() {
                   <span className="file-icon"><ImageIcon size={19} aria-hidden="true" /></span>
                   <span className="file-name" title={source.name}>{source.name}</span>
                 </div>
+                {categoryPicker}
                 <button className="button button-primary" type="button" disabled={!ready || searching || !crop.width || !crop.height} onClick={findMatches}>
                   {searching ? <LoaderCircle className="spinner" size={18} aria-hidden="true" /> : <Search size={18} aria-hidden="true" />}
                   {searching ? 'Finding matches…' : 'Find matches'}
@@ -140,7 +176,7 @@ export default function App() {
                 <button className="button button-text" type="button" onClick={() => setCrop(FULL_CROP)} disabled={searching || (crop.width === 100 && crop.height === 100)}>
                   <RotateCcw size={16} aria-hidden="true" /> Use full photo
                 </button>
-                <span className="sr-only" role="status">{searching ? 'Searching the chair catalogue' : ''}</span>
+                <span className="sr-only" role="status">{searching ? `Searching for ${categoryDetails.label.toLowerCase()}` : ''}</span>
                 {error && <p className="error-text" role="alert">{error}</p>}
               </div>
             </div>
@@ -148,15 +184,16 @@ export default function App() {
         ) : (
           <section className="hero" aria-labelledby="hero-title">
             <div className="hero-content">
-              <h1 id="hero-title">Find that <em>chair.</em></h1>
-              <p className="hero-description">Search a catalogue of chairs using a photo. Crop around the chair to get closer matches.</p>
+              <h1 id="hero-title">Find that <em>{category}.</em></h1>
+              <p className="hero-description">Use a photo to find similar {categoryDetails.label.toLowerCase()} and compare shopping options.</p>
+              {categoryPicker}
               <Upload onChoose={pickPhoto} onDrop={chooseFile} />
               {error && <p className="error-text" role="alert">{error}</p>}
             </div>
             <figure className="sample-photo">
-              <img src={SAMPLE_SRC} alt="Cognac leather lounge chair with a walnut frame" width="1100" height="1100" />
+              <img src={sampleUrl} alt={categoryDetails.sampleAlt} width="1100" height="1100" />
               <figcaption>
-                <button className="button button-sample" type="button" onClick={() => openPhoto({ name: 'Sample chair.jpg', url: SAMPLE_SRC })}>
+                <button className="button button-sample" type="button" onClick={() => openSample(category)}>
                   <ScanSearch size={18} aria-hidden="true" /> Try sample photo
                 </button>
               </figcaption>
@@ -165,7 +202,7 @@ export default function App() {
         )}
 
         {result !== null && (
-          <ResultsGrid matches={result.matches} shoppingQuery={result.shopping_query} headingRef={resultsHeading} />
+          <ResultsGrid matches={result.matches} shoppingQuery={result.shopping_query} category={categoryDetails} headingRef={resultsHeading} />
         )}
       </main>
     </>

@@ -38,6 +38,9 @@ img { display: block; max-width: 100%; }
 .hero h1 { font: 400 clamp(5.25rem, 10vw, 9.6rem)/.82 var(--display); letter-spacing: -.058em; margin: 0; }
 .hero h1 em { display: block; color: var(--accent); }
 .hero-description { color: var(--muted); font-size: 1.04rem; line-height: 1.65; margin: 26px 0 25px; max-width: 360px; }
+.category-picker { display: grid; gap: 6px; color: var(--ink); font-size: .9rem; font-weight: 800; }
+.category-picker select { width: 100%; min-height: 45px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+.hero .category-picker { width: 100%; max-width: 170px; margin-bottom: 16px; }
 .upload-panel { display: flex; flex-direction: column; align-items: center; border: 1px dashed #b7b0a3; border-radius: 15px; background: var(--surface); padding: 21px 18px; text-align: center; }
 .upload-panel.is-dragging { background: #fff0e9; border-color: var(--accent); }
 .upload-icon, .file-icon { display: grid; place-items: center; flex: none; width: 42px; height: 42px; color: var(--accent); background: #f5e7e0; border-radius: 11px; }

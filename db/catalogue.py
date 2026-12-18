@@ -7,23 +7,44 @@ from pgvector.psycopg import register_vector
 from psycopg import Connection
 from psycopg.rows import dict_row
 
+from ml.product_categories import ProductCategory
 
-def upsert_items(conn: Connection, rows: Iterable[tuple[int, str, np.ndarray]]) -> None:
+
+def ensure_category_column(conn: Connection) -> None:
+    """Upgrade an existing catalog that predates category-based search."""
+    (exists,) = conn.execute(
+        """
+        SELECT EXISTS (
+            SELECT 1 FROM pg_attribute
+            WHERE attrelid = 'items'::regclass AND attname = 'category' AND NOT attisdropped
+        )
+        """,
+    ).fetchone()
+    if not exists:
+        conn.execute("ALTER TABLE items ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'chair'")
+
+
+def upsert_items(
+    conn: Connection, rows: Iterable[tuple[int, str, np.ndarray]], *, category: ProductCategory = ProductCategory.CHAIR,
+) -> None:
     register_vector(conn)
     with conn.cursor() as cursor:
         cursor.executemany(
             """
-            INSERT INTO items (product_id, image_path, embedding)
-            VALUES (%s, %s, %s)
+            INSERT INTO items (product_id, image_path, embedding, category)
+            VALUES (%s, %s, %s, %s)
             ON CONFLICT (image_path) DO UPDATE
             SET product_id = EXCLUDED.product_id,
-                embedding = EXCLUDED.embedding
+                embedding = EXCLUDED.embedding,
+                category = EXCLUDED.category
             """,
-            rows,
+            ((product_id, image_path, embedding, category.value) for product_id, image_path, embedding in rows),
         )
 
 
-def find_neighbours(conn: Connection, embedding: np.ndarray, limit: int = 12) -> list[dict]:
+def find_neighbours(
+    conn: Connection, embedding: np.ndarray, limit: int = 12, *, category: ProductCategory | None = None,
+) -> list[dict]:
     if limit < 1:
         raise ValueError("Result limit must be positive.")
     if embedding.ndim != 1 or not np.isclose(np.linalg.norm(embedding), 1, atol=1e-5):
@@ -35,10 +56,11 @@ def find_neighbours(conn: Connection, embedding: np.ndarray, limit: int = 12) ->
             """
             SELECT id, product_id, image_path, embedding <=> %s AS distance
             FROM items
+            WHERE category = COALESCE(%s, category)
             ORDER BY distance, id
             LIMIT %s
             """,
-            (embedding, limit),
+            (embedding, category.value if category is not None else None, limit),
         )
         matches = cursor.fetchall()
 

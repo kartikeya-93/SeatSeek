@@ -8,13 +8,15 @@ from pathlib import Path
 from threading import Lock
 
 from fastapi import FastAPI
+import psycopg
 from starlette.requests import Request
 
 from backend.app.db import database
 from backend.app.routes import feedback, search
-from ml.chair_shopping import ChairShopping
+from db.catalogue import ensure_category_column
 from ml.clip_embedder import ClipEmbedder
 from ml.evaluate import DEFAULT_DATASET
+from ml.product_shopping import ProductShopping
 
 
 logger = logging.getLogger(__name__)
@@ -26,14 +28,17 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if not database_url:
         raise RuntimeError("Set SEATSEEK_DATABASE_URL before starting the API.")
 
+    with psycopg.connect(database_url, connect_timeout=3) as connection:
+        ensure_category_column(connection)
+
     app.state.database_url = database_url
     app.state.dataset_root = Path(os.environ.get("SEATSEEK_DATASET_DIR", DEFAULT_DATASET)).resolve()
     app.state.inference_lock = Lock()
     try:
-        app.state.chair_shopping = ChairShopping()
+        app.state.product_shopping = ProductShopping()
     except OSError as error:
-        logger.warning("Chair shopping descriptions unavailable: %s", error)
-        app.state.chair_shopping = None
+        logger.warning("Shopping descriptions unavailable: %s", error)
+        app.state.product_shopping = None
     app.state.embedder = ClipEmbedder(os.environ.get("SEATSEEK_DEVICE", "auto"))
     yield
 

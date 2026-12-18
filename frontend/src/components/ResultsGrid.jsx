@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowUpRight, Check, ImageOff, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { catalogueImage, submitFeedback } from '../api.js';
 
-function ShoppingSearch({ suggestion }) {
+function ShoppingSearch({ suggestion, title }) {
   const [query, setQuery] = useState(suggestion ?? '');
   const canSearch = Boolean(query.trim());
 
@@ -16,7 +16,7 @@ function ShoppingSearch({ suggestion }) {
         type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Describe the chair"
+        placeholder={`Describe the ${title.toLowerCase()}`}
         required
         maxLength={120}
       />
@@ -41,7 +41,7 @@ function ShoppingSearch({ suggestion }) {
   );
 }
 
-function ResultCard({ match }) {
+function ResultCard({ match, title }) {
   const [imageUnavailable, setImageUnavailable] = useState(false);
   const [vote, setVote] = useState(null);
   const [pending, setPending] = useState(false);
@@ -68,7 +68,7 @@ function ResultCard({ match }) {
         ) : (
           <img
             src={catalogueImage(match.image_url)}
-            alt={`Catalogue photo of chair ${match.product_id}`}
+            alt={`Catalogue photo of ${title.toLowerCase()} ${match.product_id}`}
             loading="lazy"
             onError={() => setImageUnavailable(true)}
           />
@@ -76,7 +76,7 @@ function ResultCard({ match }) {
       </div>
       <div className="result-details">
         <div className="result-caption">
-          <h3>Chair {match.product_id}</h3>
+          <h3>{title} {match.product_id}</h3>
           <span className="score" title="Cosine similarity">{match.similarity.toFixed(3)}</span>
         </div>
         <div className="feedback-buttons" role="group" aria-label={`Feedback for result ${match.id}`}>
@@ -96,20 +96,20 @@ function ResultCard({ match }) {
   );
 }
 
-export default function ResultsGrid({ matches, shoppingQuery, headingRef }) {
+export default function ResultsGrid({ matches, shoppingQuery, category, headingRef }) {
   return (
     <section className="results" aria-labelledby="results-title">
       <div className="results-heading">
         <div>
-          <h2 id="results-title" ref={headingRef} tabIndex={-1}>Similar chairs</h2>
-          <p>{matches.length ? 'Ranked by visual similarity' : 'No matches found. Try a different crop or photo.'}</p>
+          <h2 id="results-title" ref={headingRef} tabIndex={-1}>Similar {category.label.toLowerCase()}</h2>
+          <p>{matches.length ? 'Ranked by visual similarity' : `No ${category.label.toLowerCase()} in this catalogue.`}</p>
         </div>
         {!!matches.length && <span className="result-count">{matches.length} {matches.length === 1 ? 'result' : 'results'}</span>}
       </div>
-      <ShoppingSearch suggestion={shoppingQuery} />
+      <ShoppingSearch suggestion={shoppingQuery} title={category.title} />
       {!!matches.length && (
         <ul className="results-grid">
-          {matches.map((match) => <ResultCard key={match.id} match={match} />)}
+          {matches.map((match) => <ResultCard key={match.id} match={match} title={category.title} />)}
         </ul>
       )}
     </section>

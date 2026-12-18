@@ -16,10 +16,11 @@ async function request(path, options) {
   return body;
 }
 
-export function searchChairs(photo) {
+export function searchProducts(photo, category) {
   const body = new FormData();
-  body.append('file', photo, 'chair.jpg');
-  return request('/search/with-shopping', { method: 'POST', body });
+  body.append('file', photo, 'product.jpg');
+  const params = new URLSearchParams({ category });
+  return request(`/search/with-shopping?${params}`, { method: 'POST', body });
 }
 
 export function submitFeedback(itemId, isGood) {

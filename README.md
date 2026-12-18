@@ -1,6 +1,6 @@
 # SeatSeek
 
-SeatSeek is a visual search project for chairs. The first milestone measures how often pretrained CLIP ViT-B/32 retrieves another photo of the same chair product. [CLIP model card](https://huggingface.co/openai/clip-vit-base-patch32)
+SeatSeek uses product photos to find visually similar chairs and sofas and suggest shopping searches. The first benchmark measures how often pretrained CLIP ViT-B/32 retrieves another photo of the same chair product. [CLIP model card](https://huggingface.co/openai/clip-vit-base-patch32)
 
 ## Initial results
 
@@ -25,15 +25,15 @@ Open `http://127.0.0.1:8080` for the app and `http://127.0.0.1:8080/api/docs` fo
 
 `docker compose down` stops the stack. The database and downloaded checkpoint are stored in named volumes. Set `SEATSEEK_WEB_PORT` or `SEATSEEK_DB_PORT` to use different local ports. To choose a database password, set `POSTGRES_PASSWORD` before the first startup.
 
-## Run the demo with generated chair photos
+## Run the demo with generated product photos
 
-The [demo catalogue](demo/catalogue.csv) contains five generated chair photos. Use the `seatseek-demo` Compose project to give it its own database. The built-in sample photo is a query you can use to try the catalogue.
+The [demo catalogue](demo/catalogue.csv) contains five chair photos and three sofa photos. The demo uses its own database under the `seatseek-demo` Compose project. Pick **Chairs** or **Sofas**, then upload an image or use the sample photo for that category.
 
 ```sh
 sh scripts/start-demo.sh
 ```
 
-Open `http://127.0.0.1:8090` to try image search and feedback. After searching, edit the suggested chair description under **Shop for this style**. Both **Compare on Google Shopping** and **Search on Amazon** use that description to open results in a new tab. To share a temporary public demo from the running machine, Cloudflare Quick Tunnels can provide a free URL without an account or a domain. The URL works while the tunnel and app are running. [Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
+Open `http://127.0.0.1:8090` to try image search and feedback. After searching, edit the suggested product description under **Shop for this style**. Both **Compare on Google Shopping** and **Search on Amazon** use that description to open results in a new tab. To share a temporary public demo from the running machine, Cloudflare Quick Tunnels can provide a free URL without an account or a domain. The URL works while the tunnel and app are running. [Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
 
 For a hosted demo, an Oracle Cloud Always Free Ampere A1 VM can run the same Compose stack. Oracle currently documents an allowance equivalent to 2 OCPUs and 12 GB of RAM in the account’s home region. Capacity varies by region, and Oracle can reclaim idle instances. [Oracle Always Free resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)
 
@@ -44,7 +44,7 @@ The [image prompts](demo/image-prompts.md) document how the catalogue photos wer
 Use a personal GitHub account with included Codespaces usage. If your account has a payment method, set a **$0 Codespaces budget** with **Stop usage when budget limit is reached** enabled before creating the Codespace. [Included usage](https://docs.github.com/en/codespaces/troubleshooting/troubleshooting-included-usage) · [GitHub billing settings](https://github.com/settings/billing)
 
 1. Open the [SeatSeek Codespace creation page](https://codespaces.new/kartikeya-93/SeatSeek/tree/main) and choose a **2-core** machine.
-2. In the browser terminal, run `sh scripts/start-demo.sh`. First startup builds the containers, downloads CLIP, and indexes the five generated chairs.
+2. In the browser terminal, run `sh scripts/start-demo.sh`. First startup builds the containers, downloads CLIP, and indexes the generated chairs and sofas.
 3. In the **Ports** tab, open the **SeatSeek demo** link for port `8090`. To share it, change that port’s visibility to **Public**. The address works while the Codespace is running. [Port forwarding](https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace)
 4. Stop the Codespace when you finish to pause compute usage. Delete it when you’re done with the demo to free up its storage. [Managing Codespaces usage](https://docs.github.com/en/codespaces/troubleshooting/troubleshooting-included-usage)
 
@@ -92,9 +92,9 @@ python -m ml.index_catalogue index
 python -m ml.index_catalogue search /path/to/chair.jpg
 ```
 
-The index command defaults to the baseline's `sample.csv`. Supply `--manifest` and `--dataset` to index a different catalogue. The CSV needs `product_id` and `path` columns, with each image path relative to the dataset root. Rerunning the command updates existing paths, keeps their item IDs, and inserts new paths.
+The index command defaults to the baseline's `sample.csv`. Supply `--manifest` and `--dataset` to index a different catalogue. The CSV needs `product_id` and `path` columns, with each image path relative to the dataset root. The optional `category` column accepts `chair` and `sofa` and defaults to `chair`. Rerunning the command updates existing paths, keeps their item IDs, and inserts new paths.
 
-Search returns up to 12 photos ranked by cosine similarity. Use `--limit` to change the number of results.
+Search returns up to 12 photos ranked by cosine similarity. Use `--limit` to change the number of results or `--category sofa` to search the sofa catalogue.
 
 ## Run the HTTP API
 
@@ -116,7 +116,7 @@ curl -H 'Content-Type: application/json' \
 
 Use an item `id` from the search response when submitting feedback. Each match includes an `image_url` path for loading its catalogue photo from the same API. Use JPEG, PNG, or WebP for catalogue photos and uploads. Uploads can be up to 10 MiB and 24 megapixels.
 
-Send the same upload to `POST /search/with-shopping` for a response containing `matches` and `shopping_query`. CLIP scores a set of chair descriptions against the uploaded photo. The query is `null` if the text model or tokenizer is unavailable.
+Send the same upload to `POST /search/with-shopping` for a response containing `matches` and `shopping_query`. Both search endpoints default to chairs. Add `?category=sofa` to search sofa photos. CLIP scores descriptions from the selected category against the uploaded photo. The query is `null` if the text model or tokenizer is unavailable.
 
 The model loads once at startup. Set `SEATSEEK_DATASET_DIR` if the API should serve photos from a custom catalogue root, or `SEATSEEK_DEVICE=cpu` to run inference on CPU.
 
