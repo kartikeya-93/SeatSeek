@@ -15,6 +15,10 @@ EMBEDDING_DIMENSION = 512
 logger = logging.getLogger(__name__)
 
 
+def prepare_rgb_image(image: Image.Image) -> Image.Image:
+    return ImageOps.exif_transpose(image).convert("RGB")
+
+
 class ClipEmbedder:
     def __init__(self, device: str = "auto"):
         import torch
@@ -48,17 +52,20 @@ class ClipEmbedder:
             for path in paths[start : start + batch_size]:
                 try:
                     with Image.open(path) as image:
-                        images.append(ImageOps.exif_transpose(image).convert("RGB"))
+                        images.append(prepare_rgb_image(image))
                 except OSError as error:
                     raise ValueError(f"Could not decode {path}") from error
 
-            pixels = self.processor(images=images, return_tensors="pt").pixel_values.to(self.device)
-            with self.torch.inference_mode():
-                features = self.model(pixel_values=pixels).image_embeds.float()
-                normalized = self.torch.nn.functional.normalize(features, dim=1)
-            embeddings[start : start + len(images)] = normalized.cpu().numpy()
+            embeddings[start : start + len(images)] = self.encode_rgb_images(images)
 
             if start // batch_size % 10 == 0 or start + len(images) == len(paths):
                 logger.info("Embedded %d of %d images", start + len(images), len(paths))
 
         return embeddings
+
+    def encode_rgb_images(self, images: Sequence[Image.Image]) -> np.ndarray:
+        pixels = self.processor(images=images, return_tensors="pt").pixel_values.to(self.device)
+        with self.torch.inference_mode():
+            features = self.model(pixel_values=pixels).image_embeds.float()
+            normalized = self.torch.nn.functional.normalize(features, dim=1)
+        return normalized.cpu().numpy()

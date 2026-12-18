@@ -1,0 +1,5 @@
+-r ../ml/requirements-runtime.txt
+fastapi>=0.168.3,<0.169
+pydantic>=2,<3
+python-multipart>=0.0.26,<1
+uvicorn>=0.34,<1

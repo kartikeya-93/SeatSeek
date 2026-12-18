@@ -59,3 +59,25 @@ python -m ml.index_catalogue search /path/to/chair.jpg
 The index command defaults to the baseline's `sample.csv`. Supply `--manifest` and `--dataset` to index a different catalogue. The CSV needs `product_id` and `path` columns, with each image path relative to the dataset root. Rerunning the command updates existing paths, keeps their item IDs, and inserts new paths.
 
 Search returns up to 12 photos ranked by cosine similarity. Use `--limit` to change the number of results.
+
+## Run the HTTP API
+
+Start and index the catalogue as above. From the project root, use the same virtual environment and database URL.
+
+```sh
+python -m pip install -r backend/requirements.txt
+python -m uvicorn backend.app.main:app
+```
+
+Open Swagger UI at `http://127.0.0.1:8000/docs` or make requests with `curl`.
+
+```sh
+curl http://127.0.0.1:8000/health
+curl -F 'file=@/path/to/chair.jpg' http://127.0.0.1:8000/search
+curl -H 'Content-Type: application/json' \
+  -d '{"item_id": 1, "is_good": true}' http://127.0.0.1:8000/feedback
+```
+
+Use an item `id` from the search response when submitting feedback. Each match includes an `image_url` path for loading its catalogue photo from the same API. Use JPEG, PNG, or WebP for catalogue photos and uploads. Uploads can be up to 10 MiB and 24 megapixels.
+
+The model loads once at startup. Set `SEATSEEK_DATASET_DIR` if the API should serve photos from a custom catalogue root, or `SEATSEEK_DEVICE=cpu` to run inference on CPU.

@@ -1,7 +1,2 @@
+-r requirements-runtime.txt
 jupyterlab>=4,<5
-numpy>=1.26,<3
-pgvector>=0.4,<1
-Pillow>=10,<13
-psycopg[binary]>=3.2,<4
-torch>=2.6,<3
-transformers>=4.57,<5

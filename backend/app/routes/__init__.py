@@ -1,0 +1,1 @@
+"""SeatSeek API routes."""
