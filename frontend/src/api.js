@@ -19,7 +19,7 @@ async function request(path, options) {
 export function searchChairs(photo) {
   const body = new FormData();
   body.append('file', photo, 'chair.jpg');
-  return request('/search', { method: 'POST', body });
+  return request('/search/with-shopping', { method: 'POST', body });
 }
 
 export function submitFeedback(itemId, isGood) {

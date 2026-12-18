@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ImageOff, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { ArrowUpRight, Check, ImageOff, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { catalogueImage, submitFeedback } from '../api.js';
 
 function ResultCard({ match }) {
@@ -57,7 +57,7 @@ function ResultCard({ match }) {
   );
 }
 
-export default function ResultsGrid({ matches, headingRef }) {
+export default function ResultsGrid({ matches, shoppingQuery, headingRef }) {
   return (
     <section className="results" aria-labelledby="results-title">
       <div className="results-heading">
@@ -67,6 +67,16 @@ export default function ResultsGrid({ matches, headingRef }) {
         </div>
         {!!matches.length && <span className="result-count">{matches.length} {matches.length === 1 ? 'result' : 'results'}</span>}
       </div>
+      <form className="shopping-search" action="https://www.amazon.in/s" method="get" target="_blank" rel="noopener noreferrer">
+        <label htmlFor="shopping-query">Shop for this style</label>
+        <div className="shopping-search-controls">
+          <input id="shopping-query" name="k" type="search" defaultValue={shoppingQuery ?? ''} placeholder="Describe the chair" required maxLength={120} />
+          <button className="button button-secondary" type="submit">
+            Search on Amazon <ArrowUpRight size={17} aria-hidden="true" />
+            <span className="sr-only"> (opens in a new tab)</span>
+          </button>
+        </div>
+      </form>
       {!!matches.length && (
         <ul className="results-grid">
           {matches.map((match) => <ResultCard key={match.id} match={match} />)}

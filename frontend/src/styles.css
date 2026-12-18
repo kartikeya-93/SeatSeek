@@ -76,6 +76,10 @@ img { display: block; max-width: 100%; }
 
 .results { margin-top: 51px; border-top: 1px solid var(--line); padding-top: 29px; }
 .results-heading h2 { scroll-margin-top: 28px; font-size: clamp(2.75rem, 5vw, 4.2rem); }
+.shopping-search { margin-bottom: 22px; padding: 16px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
+.shopping-search label { display: block; margin-bottom: 8px; font-size: .9rem; font-weight: 800; }
+.shopping-search-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.shopping-search input { flex: 1 1 220px; min-width: 0; min-height: 45px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); }
 .result-count { color: var(--muted); font-size: .9rem; font-weight: 700; white-space: nowrap; }
 .results-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding: 0; margin: 0; list-style: none; }
 .result-card { overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: 13px; }

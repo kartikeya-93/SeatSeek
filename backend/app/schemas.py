@@ -15,6 +15,11 @@ class SearchMatch(BaseModel):
     similarity: float
 
 
+class ShoppingSearch(BaseModel):
+    matches: list[SearchMatch]
+    shopping_query: str | None
+
+
 class FeedbackIn(BaseModel):
     item_id: Annotated[int, Field(strict=True, ge=1, le=MAX_ITEM_ID)]
     is_good: StrictBool

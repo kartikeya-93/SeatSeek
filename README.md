@@ -33,7 +33,7 @@ The [demo catalogue](demo/catalogue.csv) contains five generated chair photos. U
 sh scripts/start-demo.sh
 ```
 
-Open `http://127.0.0.1:8090` to try image search and feedback. To share a temporary public demo from the running machine, Cloudflare Quick Tunnels can provide a free URL without an account or a domain. The URL works while the tunnel and app are running. [Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
+Open `http://127.0.0.1:8090` to try image search and feedback. After searching, edit the suggested chair description under **Shop for this style** and use **Search on Amazon** to open matching keywords on Amazon India. To share a temporary public demo from the running machine, Cloudflare Quick Tunnels can provide a free URL without an account or a domain. The URL works while the tunnel and app are running. [Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
 
 For a hosted demo, an Oracle Cloud Always Free Ampere A1 VM can run the same Compose stack. Oracle currently documents an allowance equivalent to 2 OCPUs and 12 GB of RAM in the account’s home region. Capacity varies by region, and Oracle can reclaim idle instances. [Oracle Always Free resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)
 
@@ -115,6 +115,8 @@ curl -H 'Content-Type: application/json' \
 ```
 
 Use an item `id` from the search response when submitting feedback. Each match includes an `image_url` path for loading its catalogue photo from the same API. Use JPEG, PNG, or WebP for catalogue photos and uploads. Uploads can be up to 10 MiB and 24 megapixels.
+
+Send the same upload to `POST /search/with-shopping` for a response containing `matches` and `shopping_query`. CLIP scores a set of chair descriptions against the uploaded photo. The query is `null` if the text model or tokenizer is unavailable.
 
 The model loads once at startup. Set `SEATSEEK_DATASET_DIR` if the API should serve photos from a custom catalogue root, or `SEATSEEK_DEVICE=cpu` to run inference on CPU.
 

@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+import logging
 import os
 from pathlib import Path
 from threading import Lock
@@ -11,8 +12,12 @@ from starlette.requests import Request
 
 from backend.app.db import database
 from backend.app.routes import feedback, search
+from ml.chair_shopping import ChairShopping
 from ml.clip_embedder import ClipEmbedder
 from ml.evaluate import DEFAULT_DATASET
+
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -24,6 +29,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.database_url = database_url
     app.state.dataset_root = Path(os.environ.get("SEATSEEK_DATASET_DIR", DEFAULT_DATASET)).resolve()
     app.state.inference_lock = Lock()
+    try:
+        app.state.chair_shopping = ChairShopping()
+    except OSError as error:
+        logger.warning("Chair shopping descriptions unavailable: %s", error)
+        app.state.chair_shopping = None
     app.state.embedder = ClipEmbedder(os.environ.get("SEATSEEK_DEVICE", "auto"))
     yield
 

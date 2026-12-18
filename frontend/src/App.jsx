@@ -18,7 +18,7 @@ export default function App() {
   const [crop, setCrop] = useState(FULL_CROP);
   const [ready, setReady] = useState(false);
   const [searching, setSearching] = useState(false);
-  const [matches, setMatches] = useState(null);
+  const [result, setResult] = useState(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -30,17 +30,17 @@ export default function App() {
   }, [source]);
 
   useEffect(() => {
-    if (matches !== null) {
+    if (result !== null) {
       resultsHeading.current?.focus({ preventScroll: true });
       resultsHeading.current?.scrollIntoView({ block: 'start' });
     }
-  }, [matches]);
+  }, [result]);
 
   function openPhoto(next) {
     setSource(next);
     setCrop(FULL_CROP);
     setReady(false);
-    setMatches(null);
+    setResult(null);
     setError('');
   }
 
@@ -64,9 +64,9 @@ export default function App() {
   async function findMatches() {
     setSearching(true);
     setError('');
-    setMatches(null);
+    setResult(null);
     try {
-      setMatches(await searchChairs(await cropPhoto(photo.current, crop)));
+      setResult(await searchChairs(await cropPhoto(photo.current, crop)));
     } catch (failure) {
       setError(failure.message);
     } finally {
@@ -164,7 +164,9 @@ export default function App() {
           </section>
         )}
 
-        {matches !== null && <ResultsGrid matches={matches} headingRef={resultsHeading} />}
+        {result !== null && (
+          <ResultsGrid matches={result.matches} shoppingQuery={result.shopping_query} headingRef={resultsHeading} />
+        )}
       </main>
     </>
   );

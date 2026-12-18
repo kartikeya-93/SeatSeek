@@ -2,12 +2,13 @@
 
 from typing import Annotated
 
+import numpy as np
 from fastapi import APIRouter, File, HTTPException, Path, Request, UploadFile
 from fastapi.responses import FileResponse
 from PIL import Image
 
 from backend.app.db import database
-from backend.app.schemas import MAX_ITEM_ID, SearchMatch
+from backend.app.schemas import MAX_ITEM_ID, SearchMatch, ShoppingSearch
 from db.catalogue import find_neighbours
 from ml.clip_embedder import prepare_rgb_image
 
@@ -26,6 +27,20 @@ CATALOGUE_MEDIA_TYPES = {
 
 @router.post("/search", max_body_size=MAX_UPLOAD_BYTES + 64 * 1024)
 def search(request: Request, file: Annotated[UploadFile, File()]) -> list[SearchMatch]:
+    return find_matches(request, encode_upload(request, file))
+
+
+@router.post("/search/with-shopping", max_body_size=MAX_UPLOAD_BYTES + 64 * 1024)
+def search_with_shopping(request: Request, file: Annotated[UploadFile, File()]) -> ShoppingSearch:
+    embedding = encode_upload(request, file)
+    shopping = request.app.state.chair_shopping
+    return ShoppingSearch(
+        matches=find_matches(request, embedding),
+        shopping_query=shopping.phrase(embedding) if shopping is not None else None,
+    )
+
+
+def encode_upload(request: Request, file: UploadFile) -> np.ndarray:
     if file.size == 0:
         raise HTTPException(status_code=400, detail="Upload a nonempty image.")
     if file.size is not None and file.size > MAX_UPLOAD_BYTES:
@@ -42,8 +57,10 @@ def search(request: Request, file: Annotated[UploadFile, File()]) -> list[Search
         except (OSError, SyntaxError, ValueError) as error:
             raise HTTPException(status_code=415, detail="Upload a valid JPEG, PNG, or WebP image.") from error
 
-        embedding = request.app.state.embedder.encode_rgb_images([rgb])[0]
+        return request.app.state.embedder.encode_rgb_images([rgb])[0]
 
+
+def find_matches(request: Request, embedding: np.ndarray) -> list[SearchMatch]:
     with database(request) as connection:
         matches = find_neighbours(connection, embedding)
 
