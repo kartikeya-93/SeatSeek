@@ -81,3 +81,26 @@ curl -H 'Content-Type: application/json' \
 Use an item `id` from the search response when submitting feedback. Each match includes an `image_url` path for loading its catalogue photo from the same API. Use JPEG, PNG, or WebP for catalogue photos and uploads. Uploads can be up to 10 MiB and 24 megapixels.
 
 The model loads once at startup. Set `SEATSEEK_DATASET_DIR` if the API should serve photos from a custom catalogue root, or `SEATSEEK_DEVICE=cpu` to run inference on CPU.
+
+## Run the React frontend
+
+Keep the catalogue database and API running. From the project root, open a second terminal with Node.js 22.12+ installed.
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Open `http://127.0.0.1:5173` to upload a photo or try the built-in sample. Adjust the crop, search for matches, and rate a result. The sample is an AI-generated chair photo.
+
+Vite proxies `/api` to `http://127.0.0.1:8000` in development and preview. Set `SEATSEEK_API_TARGET` before starting Vite if the API uses a different address. Run `npm run build` to bundle the frontend. When serving that build, forward `/api/*` to FastAPI with the `/api` prefix removed.
+
+<details>
+<summary>Sample photo generation prompt</summary>
+
+The built-in ImageGen tool generated the photo in `frontend/public/sample-chair.jpg` using this prompt.
+
+> Use case: product-mockup. Asset: hero and searchable sample photo for an editorial furniture search interface. Create a photorealistic magazine-quality image of one sculptural vintage lounge chair with saddle-cognac leather and a dark walnut frame, viewed in a three-quarter angle, centered with its legs completely visible. Set it in a bright minimal studio with a warm muted ochre plaster wall and matching matte floor, a soft diagonal shadow from high window light, realistic materials, and breathing room around the entire chair. Square composition suitable for a web tile. No props, people, text, logos, borders, or watermark.
+
+</details>

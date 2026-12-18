@@ -1,0 +1,77 @@
+import { useState } from 'react';
+import { Check, ImageOff, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { catalogueImage, submitFeedback } from '../api.js';
+
+function ResultCard({ match }) {
+  const [imageUnavailable, setImageUnavailable] = useState(false);
+  const [vote, setVote] = useState(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+
+  async function voteForResult(isGood) {
+    setPending(true);
+    setError('');
+    try {
+      await submitFeedback(match.id, isGood);
+      setVote(isGood);
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <li className="result-card">
+      <div className="result-photo">
+        {imageUnavailable ? (
+          <span className="image-unavailable"><ImageOff size={22} aria-hidden="true" /> Photo unavailable</span>
+        ) : (
+          <img
+            src={catalogueImage(match.image_url)}
+            alt={`Catalogue photo of chair ${match.product_id}`}
+            loading="lazy"
+            onError={() => setImageUnavailable(true)}
+          />
+        )}
+      </div>
+      <div className="result-details">
+        <div className="result-caption">
+          <h3>Chair {match.product_id}</h3>
+          <span className="score" title="Cosine similarity">{match.similarity.toFixed(3)}</span>
+        </div>
+        <div className="feedback-buttons" role="group" aria-label={`Feedback for result ${match.id}`}>
+          <button type="button" aria-pressed={vote === true} disabled={pending || vote !== null} onClick={() => voteForResult(true)}>
+            {vote === true ? <Check size={15} aria-hidden="true" /> : <ThumbsUp size={15} aria-hidden="true" />}
+            Good match
+          </button>
+          <button type="button" aria-pressed={vote === false} disabled={pending || vote !== null} onClick={() => voteForResult(false)}>
+            {vote === false ? <Check size={15} aria-hidden="true" /> : <ThumbsDown size={15} aria-hidden="true" />}
+            Bad match
+          </button>
+        </div>
+        {error && <p className="error-text" role="alert">{error}</p>}
+        <span className="sr-only" role="status">{pending ? 'Saving feedback' : vote !== null ? 'Feedback saved' : ''}</span>
+      </div>
+    </li>
+  );
+}
+
+export default function ResultsGrid({ matches, headingRef }) {
+  return (
+    <section className="results" aria-labelledby="results-title">
+      <div className="results-heading">
+        <div>
+          <h2 id="results-title" ref={headingRef} tabIndex={-1}>Similar chairs</h2>
+          <p>{matches.length ? 'Ranked by visual similarity' : 'No matches found. Try a different crop or photo.'}</p>
+        </div>
+        {!!matches.length && <span className="result-count">{matches.length} {matches.length === 1 ? 'result' : 'results'}</span>}
+      </div>
+      {!!matches.length && (
+        <ul className="results-grid">
+          {matches.map((match) => <ResultCard key={match.id} match={match} />)}
+        </ul>
+      )}
+    </section>
+  );
+}
