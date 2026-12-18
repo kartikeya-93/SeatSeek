@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowUpRight, Check, ImageOff, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, ImageOff, LoaderCircle, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { catalogueImage, submitFeedback } from '../api.js';
 
 function ShoppingSearch({ suggestion, title }) {
@@ -96,7 +96,7 @@ function ResultCard({ match, title }) {
   );
 }
 
-export default function ResultsGrid({ matches, shoppingQuery, category, headingRef }) {
+export default function ResultsGrid({ matches, shoppingQuery, category, otherCategory, onSearchOther, searching, error, headingRef }) {
   return (
     <section className="results" aria-labelledby="results-title">
       <div className="results-heading">
@@ -104,8 +104,15 @@ export default function ResultsGrid({ matches, shoppingQuery, category, headingR
           <h2 id="results-title" ref={headingRef} tabIndex={-1}>Similar {category.label.toLowerCase()}</h2>
           <p>{matches.length ? 'Ranked by visual similarity' : `No ${category.label.toLowerCase()} in this catalogue.`}</p>
         </div>
-        {!!matches.length && <span className="result-count">{matches.length} {matches.length === 1 ? 'result' : 'results'}</span>}
+        <div className="results-actions">
+          {!!matches.length && <span className="result-count">{matches.length} {matches.length === 1 ? 'result' : 'results'}</span>}
+          <button className="button button-secondary" type="button" onClick={onSearchOther} disabled={searching}>
+            {searching ? `Finding ${otherCategory}…` : `Find ${otherCategory} in this style`}
+            {searching ? <LoaderCircle className="spinner" size={17} aria-hidden="true" /> : <ArrowRight size={17} aria-hidden="true" />}
+          </button>
+        </div>
       </div>
+      {error && <p className="error-text results-error" role="alert">{error}</p>}
       <ShoppingSearch suggestion={shoppingQuery} title={category.title} />
       {!!matches.length && (
         <ul className="results-grid">

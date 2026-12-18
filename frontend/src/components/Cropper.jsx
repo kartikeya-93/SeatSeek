@@ -39,7 +39,7 @@ export default function Cropper({ source, crop, onChange, imageRef, onLoad, onEr
         ruleOfThirds
         disabled={disabled}
       >
-        <img ref={imageRef} src={source} alt="Photo to crop for chair search" onLoad={onLoad} onError={onError} />
+        <img ref={imageRef} src={source} alt="Photo to crop for furniture search" onLoad={onLoad} onError={onError} />
       </ReactCrop>
     </div>
   );

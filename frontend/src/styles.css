@@ -80,7 +80,10 @@ img { display: block; max-width: 100%; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .results { margin-top: 51px; border-top: 1px solid var(--line); padding-top: 29px; }
+.results-heading { flex-wrap: wrap; }
 .results-heading h2 { scroll-margin-top: 28px; font-size: clamp(2.75rem, 5vw, 4.2rem); }
+.results-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 16px; }
+.results-error { margin: 0 0 14px; }
 .shopping-search { margin-bottom: 22px; padding: 16px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
 .shopping-search label { display: block; margin-bottom: 8px; font-size: .9rem; font-weight: 800; }
 .shopping-search-controls { display: flex; flex-wrap: wrap; gap: 8px; }

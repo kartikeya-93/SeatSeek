@@ -21,11 +21,14 @@ export default function App() {
   const [source, setSource] = useState(null);
   const [crop, setCrop] = useState(FULL_CROP);
   const [ready, setReady] = useState(false);
-  const [searching, setSearching] = useState(false);
+  const [searchTarget, setSearchTarget] = useState(null);
   const [result, setResult] = useState(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
   const categoryDetails = CATEGORIES[category];
+  const otherCategory = category === 'chair' ? 'sofa' : 'chair';
   const sampleUrl = `${import.meta.env.BASE_URL}sample-${category}.jpg`;
+  const searching = searchTarget !== null;
+  const editorError = error?.inResults ? null : error?.message;
 
   useEffect(() => {
     if (!source) return;
@@ -47,7 +50,7 @@ export default function App() {
     setCrop(FULL_CROP);
     setReady(false);
     setResult(null);
-    setError('');
+    setError(null);
   }
 
   function openSample(sampleCategory) {
@@ -65,37 +68,46 @@ export default function App() {
       openSample(next);
     } else {
       setResult(null);
-      setError('');
+      setError(null);
     }
   }
 
   function chooseFile(files) {
     if (files.length === 0) return;
     if (files.length > 1) {
-      setError('Choose one photo at a time.');
+      setError({ message: 'Choose one photo at a time.' });
       return;
     }
 
     const file = files[0];
     if (!FORMATS.includes(file.type) && (file.type || !/\.(jpe?g|png|webp)$/i.test(file.name))) {
-      setError('Choose a JPG, PNG or WebP photo.');
+      setError({ message: 'Choose a JPG, PNG or WebP photo.' });
     } else if (file.size > MAX_UPLOAD_BYTES) {
-      setError('Choose a photo up to 10 MiB.');
+      setError({ message: 'Choose a photo up to 10 MiB.' });
     } else {
       openPhoto({ name: file.name, url: URL.createObjectURL(file) });
     }
   }
 
-  async function findMatches() {
-    setSearching(true);
-    setError('');
+  function changeCrop(next) {
+    setCrop(next);
     setResult(null);
+    setError(null);
+  }
+
+  async function findMatches(target, previousPhoto = null) {
+    setSearchTarget(target);
+    setError(null);
+    if (previousPhoto === null) setResult(null);
     try {
-      setResult(await searchProducts(await cropPhoto(photo.current, crop), category));
+      const searchPhoto = previousPhoto ?? await cropPhoto(photo.current, crop);
+      const response = await searchProducts(searchPhoto, target);
+      setCategory(target);
+      setResult({ ...response, photo: searchPhoto });
     } catch (failure) {
-      setError(failure.message);
+      setError({ message: failure.message, inResults: previousPhoto !== null });
     } finally {
-      setSearching(false);
+      setSearchTarget(null);
     }
   }
 
@@ -143,7 +155,7 @@ export default function App() {
             <div className="workspace-heading">
               <div>
                 <h1 id="crop-title" ref={cropHeading} tabIndex={-1}>Crop your photo</h1>
-                <p>Drag the crop handles to frame the {category}.</p>
+                <p>Drag the crop handles to frame the furniture in your photo.</p>
               </div>
               <button type="button" className="button button-secondary" onClick={pickPhoto} disabled={searching}>
                 <UploadIcon size={17} aria-hidden="true" /> Change photo
@@ -154,12 +166,12 @@ export default function App() {
                 key={source.url}
                 source={source.url}
                 crop={crop}
-                onChange={setCrop}
+                onChange={changeCrop}
                 imageRef={photo}
                 onLoad={() => setReady(true)}
                 onError={() => {
                   openPhoto(null);
-                  setError('This photo could not be opened. Choose another image.');
+                  setError({ message: 'This photo could not be opened. Choose another image.' });
                 }}
                 disabled={searching}
               />
@@ -169,15 +181,15 @@ export default function App() {
                   <span className="file-name" title={source.name}>{source.name}</span>
                 </div>
                 {categoryPicker}
-                <button className="button button-primary" type="button" disabled={!ready || searching || !crop.width || !crop.height} onClick={findMatches}>
+                <button className="button button-primary" type="button" disabled={!ready || searching || !crop.width || !crop.height} onClick={() => findMatches(category)}>
                   {searching ? <LoaderCircle className="spinner" size={18} aria-hidden="true" /> : <Search size={18} aria-hidden="true" />}
                   {searching ? 'Finding matches…' : 'Find matches'}
                 </button>
-                <button className="button button-text" type="button" onClick={() => setCrop(FULL_CROP)} disabled={searching || (crop.width === 100 && crop.height === 100)}>
+                <button className="button button-text" type="button" onClick={() => changeCrop(FULL_CROP)} disabled={searching || (crop.width === 100 && crop.height === 100)}>
                   <RotateCcw size={16} aria-hidden="true" /> Use full photo
                 </button>
-                <span className="sr-only" role="status">{searching ? `Searching for ${categoryDetails.label.toLowerCase()}` : ''}</span>
-                {error && <p className="error-text" role="alert">{error}</p>}
+                <span className="sr-only" role="status">{searching ? `Searching for ${CATEGORIES[searchTarget].label.toLowerCase()}` : ''}</span>
+                {editorError && <p className="error-text" role="alert">{editorError}</p>}
               </div>
             </div>
           </section>
@@ -188,7 +200,7 @@ export default function App() {
               <p className="hero-description">Use a photo to find similar {categoryDetails.label.toLowerCase()} and compare shopping options.</p>
               {categoryPicker}
               <Upload onChoose={pickPhoto} onDrop={chooseFile} />
-              {error && <p className="error-text" role="alert">{error}</p>}
+              {editorError && <p className="error-text" role="alert">{editorError}</p>}
             </div>
             <figure className="sample-photo">
               <img src={sampleUrl} alt={categoryDetails.sampleAlt} width="1100" height="1100" />
@@ -202,7 +214,17 @@ export default function App() {
         )}
 
         {result !== null && (
-          <ResultsGrid matches={result.matches} shoppingQuery={result.shopping_query} category={categoryDetails} headingRef={resultsHeading} />
+          <ResultsGrid
+            key={category}
+            matches={result.matches}
+            shoppingQuery={result.shopping_query}
+            category={categoryDetails}
+            otherCategory={CATEGORIES[otherCategory].label.toLowerCase()}
+            onSearchOther={() => findMatches(otherCategory, result.photo)}
+            searching={searching}
+            error={error?.inResults ? error.message : null}
+            headingRef={resultsHeading}
+          />
         )}
         <footer className="photo-credits">
           <a href="https://github.com/kartikeya-93/SeatSeek/blob/main/demo/photo-credits.md">Demo photo credits</a>

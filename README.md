@@ -1,10 +1,14 @@
 # SeatSeek
 
-SeatSeek uses product photos to find visually similar chairs and sofas and suggest shopping searches. Its benchmarks measure how often pretrained CLIP ViT-B/32 retrieves another photo of the same product. [CLIP model card](https://huggingface.co/openai/clip-vit-base-patch32)
+Use a photo of a chair you like to find a sofa in the same style, or start with a sofa and look for a chair. SeatSeek reuses the same crop and turns visible details into an editable shopping phrase.
+
+![20-second illustrated walkthrough showing a chair photo, matching chairs, sofa matches from the same photo, and the Google Shopping and Amazon actions.](demo/style-walkthrough.gif)
+
+[Try SeatSeek in Codespaces](#try-seatseek-in-github-codespaces) · [Open the example search on Google Shopping](https://www.google.com/shopping?q=olive+green+upholstered+sofa+with+a+rounded+back&gl=in&hl=en)
 
 ## Retrieval benchmarks
 
-Each seed-42 run evaluated 2,000 held-out photos within one category from the Stanford Online Products test split.
+Each seed-42 run evaluated how often pretrained CLIP ViT-B/32 retrieved another photo of the same product across 2,000 held-out photos per category from the Stanford Online Products test split. [CLIP model card](https://huggingface.co/openai/clip-vit-base-patch32)
 
 | Category | Products | Recall@1 | Recall@5 | Recall@10 |
 | --- | ---: | ---: | ---: | ---: |
@@ -34,7 +38,7 @@ The [demo catalogue](demo/catalogue.csv) contains 22 chairs and 22 sofas. It inc
 sh scripts/start-demo.sh
 ```
 
-Open `http://127.0.0.1:8090` to try image search and feedback. After searching, edit the suggested product description under **Shop for this style**. Both **Compare on Google Shopping** and **Search on Amazon** use that description to open results in a new tab. To share a temporary public demo from the running machine, Cloudflare Quick Tunnels can provide a free URL without an account or a domain. The URL works while the tunnel and app are running. [Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
+Open `http://127.0.0.1:8090` to try image search and feedback. After searching, use **Find sofas in this style** or **Find chairs in this style** to search the other category with the same crop. Edit the suggested phrase under **Shop for this style**. Both **Compare on Google Shopping** and **Search on Amazon** use that phrase to open results in a new tab. To share a temporary public demo from the running machine, Cloudflare Quick Tunnels can provide a free URL without an account or a domain. The URL works while the tunnel and app are running. [Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
 
 For a hosted demo, an Oracle Cloud Always Free Ampere A1 VM can run the same Compose stack. Oracle currently documents an allowance equivalent to 2 OCPUs and 12 GB of RAM in the account’s home region. Capacity varies by region, and Oracle can reclaim idle instances. [Oracle Always Free resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)
 
