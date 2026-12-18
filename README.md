@@ -18,12 +18,30 @@ With Docker Compose installed, extract the Stanford Online Products archive to `
 
 ```sh
 docker compose up --build -d --wait --wait-timeout 600
-docker compose run --rm api python -m ml.index_catalogue index --stanford-test-sample 2000
+docker compose run --rm -e HF_HUB_OFFLINE=1 api python -m ml.index_catalogue index --stanford-test-sample 2000
 ```
 
-Open `http://127.0.0.1:8080` for the app and `http://127.0.0.1:8080/api/docs` for the API docs. The first startup fetches the CLIP checkpoint. The index command embeds photos on CPU. For a quick trial, use `--stanford-test-sample 40`. To use your own catalogue, put `catalogue.csv` alongside the images and pass `--manifest /catalogue/catalogue.csv` in place of the sample option.
+Open `http://127.0.0.1:8080` for the app and `http://127.0.0.1:8080/api/docs` for the API docs. The first startup fetches the CLIP checkpoint. The index command reuses that checkpoint and embeds photos on CPU. For a quick trial, use `--stanford-test-sample 40`. To use your own catalogue, put `catalogue.csv` alongside the images and pass `--manifest /catalogue/catalogue.csv` in place of the sample option.
 
 `docker compose down` stops the stack. The database and downloaded checkpoint are stored in named volumes. Set `SEATSEEK_WEB_PORT` or `SEATSEEK_DB_PORT` to use different local ports. To choose a database password, set `POSTGRES_PASSWORD` before the first startup.
+
+## Run the demo with generated chair photos
+
+The [demo catalogue](demo/catalogue.csv) contains five generated chair photos. Use the `seatseek-demo` Compose project to give it its own database. The built-in sample photo is a query you can use to try the catalogue.
+
+```sh
+export SEATSEEK_CATALOGUE_DIR="$PWD/demo"
+export SEATSEEK_WEB_PORT=8090
+export SEATSEEK_DB_PORT=55433
+docker compose -p seatseek-demo up --build -d --wait --wait-timeout 600
+docker compose -p seatseek-demo run --rm -e HF_HUB_OFFLINE=1 api python -m ml.index_catalogue index --manifest /catalogue/catalogue.csv
+```
+
+Open `http://127.0.0.1:8090` to try image search and feedback. To share a temporary public demo from the running machine, Cloudflare Quick Tunnels can provide a free URL without an account or a domain. The URL works while the tunnel and app are running. [Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
+
+For a hosted demo, an Oracle Cloud Always Free Ampere A1 VM can run the same Compose stack. Oracle currently documents an allowance equivalent to 2 OCPUs and 12 GB of RAM in the account’s home region. Capacity varies by region, and Oracle can reclaim idle instances. [Oracle Always Free resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)
+
+The [image prompts](demo/image-prompts.md) document how the catalogue photos were made.
 
 ## Run the baseline
 
