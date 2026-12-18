@@ -2,6 +2,45 @@ import { useState } from 'react';
 import { ArrowUpRight, Check, ImageOff, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { catalogueImage, submitFeedback } from '../api.js';
 
+function ShoppingSearch({ suggestion }) {
+  const [query, setQuery] = useState(suggestion ?? '');
+  const canSearch = Boolean(query.trim());
+
+  return (
+    <div className="shopping-search">
+      <label htmlFor="shopping-query">Shop for this style</label>
+      <input
+        id="shopping-query"
+        form="google-shopping-search"
+        name="q"
+        type="search"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="Describe the chair"
+        required
+        maxLength={120}
+      />
+      <div className="shopping-search-controls">
+        <form id="google-shopping-search" action="https://www.google.com/shopping" method="get" target="_blank" rel="noopener noreferrer">
+          <input type="hidden" name="gl" value="in" />
+          <input type="hidden" name="hl" value="en" />
+          <button className="button button-primary" type="submit" disabled={!canSearch}>
+            Compare on Google Shopping <ArrowUpRight size={17} aria-hidden="true" />
+            <span className="sr-only"> (opens in a new tab)</span>
+          </button>
+        </form>
+        <form action="https://www.amazon.in/s" method="get" target="_blank" rel="noopener noreferrer">
+          <input type="hidden" name="k" value={query} />
+          <button className="button button-secondary" type="submit" disabled={!canSearch}>
+            Search on Amazon <ArrowUpRight size={17} aria-hidden="true" />
+            <span className="sr-only"> (opens in a new tab)</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 function ResultCard({ match }) {
   const [imageUnavailable, setImageUnavailable] = useState(false);
   const [vote, setVote] = useState(null);
@@ -67,16 +106,7 @@ export default function ResultsGrid({ matches, shoppingQuery, headingRef }) {
         </div>
         {!!matches.length && <span className="result-count">{matches.length} {matches.length === 1 ? 'result' : 'results'}</span>}
       </div>
-      <form className="shopping-search" action="https://www.amazon.in/s" method="get" target="_blank" rel="noopener noreferrer">
-        <label htmlFor="shopping-query">Shop for this style</label>
-        <div className="shopping-search-controls">
-          <input id="shopping-query" name="k" type="search" defaultValue={shoppingQuery ?? ''} placeholder="Describe the chair" required maxLength={120} />
-          <button className="button button-secondary" type="submit">
-            Search on Amazon <ArrowUpRight size={17} aria-hidden="true" />
-            <span className="sr-only"> (opens in a new tab)</span>
-          </button>
-        </div>
-      </form>
+      <ShoppingSearch suggestion={shoppingQuery} />
       {!!matches.length && (
         <ul className="results-grid">
           {matches.map((match) => <ResultCard key={match.id} match={match} />)}
