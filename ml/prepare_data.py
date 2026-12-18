@@ -1,23 +1,25 @@
-"""Build a reproducible chair sample from the Stanford Online Products split."""
+"""Build reproducible product samples from the Stanford Online Products split."""
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from random import Random
 
+from ml.product_categories import ProductCategory
+
 
 @dataclass(frozen=True)
-class ChairImage:
+class ProductImage:
     image_id: int
     product_id: int
     path: str
 
 
-def read_chair_index(index_path: Path) -> list[ChairImage]:
+def read_product_index(index_path: Path, category: ProductCategory) -> list[ProductImage]:
     if not index_path.is_file():
         raise FileNotFoundError(f"Missing {index_path}. Extract the Stanford Online Products archive first.")
 
-    chairs = []
+    images = []
     image_ids = set()
     paths = set()
     with index_path.open(encoding="utf-8-sig") as index:
@@ -32,39 +34,51 @@ def read_chair_index(index_path: Path) -> list[ChairImage]:
                 raise ValueError(f"Invalid metadata at {index_path}:{line_number}")
 
             path = PurePosixPath(fields[3])
-            if not path.parts or path.parts[0] != "chair_final":
+            if not path.parts or path.parts[0] != f"{category.value}_final":
                 continue
             if len(path.parts) != 2 or path.suffix.lower() not in {".jpg", ".jpeg"}:
-                raise ValueError(f"Invalid chair image path at {index_path}:{line_number}")
+                raise ValueError(f"Invalid {category} image path at {index_path}:{line_number}")
 
             image_id, product_id = map(int, fields[:2])
             path_string = path.as_posix()
             if image_id in image_ids or path_string in paths:
-                raise ValueError(f"Duplicate chair image at {index_path}:{line_number}")
+                raise ValueError(f"Duplicate {category} image at {index_path}:{line_number}")
             image_ids.add(image_id)
             paths.add(path_string)
-            chairs.append(ChairImage(image_id, product_id, path_string))
+            images.append(ProductImage(image_id, product_id, path_string))
 
-    if not chairs:
-        raise ValueError(f"No chair images found in {index_path}")
-    return chairs
+    if not images:
+        raise ValueError(f"No {category} images found in {index_path}")
+    return images
 
 
-def sample_test_chairs(root: Path, max_images: int = 2_000, seed: int = 42) -> list[ChairImage]:
+def read_chair_index(index_path: Path) -> list[ProductImage]:
+    return read_product_index(index_path, ProductCategory.CHAIR)
+
+
+def sample_test_products(
+    root: Path, category: ProductCategory, max_images: int = 2_000, seed: int = 42,
+) -> list[ProductImage]:
     if max_images < 4:
         raise ValueError("Max images must be at least four to include two products with matches.")
 
-    train = read_chair_index(root / "Ebay_train.txt")
-    test = read_chair_index(root / "Ebay_test.txt")
+    train = read_product_index(root / "Ebay_train.txt", category)
+    test = read_product_index(root / "Ebay_test.txt", category)
     if {image.product_id for image in train} & {image.product_id for image in test}:
-        raise ValueError("The training and test indexes share chair product IDs.")
+        raise ValueError(f"The training and test indexes share {category} product IDs.")
 
-    return sample_chair_products(root, test, max_images, seed)
+    sample = sample_products(test, max_images, seed)
+    validate_images(root, sample)
+    return sample
+
+
+def sample_test_chairs(root: Path, max_images: int = 2_000, seed: int = 42) -> list[ProductImage]:
+    return sample_test_products(root, ProductCategory.CHAIR, max_images, seed)
 
 
 def split_training_chairs(
     root: Path, seed: int, max_train_images: int | None, max_validation_images: int | None,
-) -> tuple[list[ChairImage], list[ChairImage]]:
+) -> tuple[list[ProductImage], list[ProductImage]]:
     """Split the official training images into product-disjoint fit and validation sets."""
     images = read_chair_index(root / "Ebay_train.txt")
     counts = Counter(image.product_id for image in images)
@@ -76,15 +90,14 @@ def split_training_chairs(
     validation_ids = set(product_ids[:validation_count])
     training = [image for image in images if image.product_id not in validation_ids]
     validation = [image for image in images if image.product_id in validation_ids]
-    return (
-        sample_chair_products(root, training, max_train_images, seed),
-        sample_chair_products(root, validation, max_validation_images, seed),
-    )
+    training_sample = sample_products(training, max_train_images, seed)
+    validation_sample = sample_products(validation, max_validation_images, seed)
+    validate_images(root, training_sample)
+    validate_images(root, validation_sample)
+    return training_sample, validation_sample
 
 
-def sample_chair_products(
-    root: Path, images: list[ChairImage], max_images: int | None, seed: int,
-) -> list[ChairImage]:
+def sample_products(images: list[ProductImage], max_images: int | None, seed: int) -> list[ProductImage]:
     if max_images is None:
         max_images = len(images)
     if max_images < 4:
@@ -97,7 +110,7 @@ def sample_chair_products(
     product_ids = sorted(product_id for product_id, images in groups.items() if len(images) >= 2)
     smallest = sorted(product_ids, key=lambda product_id: len(groups[product_id]))[:2]
     if len(smallest) < 2 or sum(len(groups[product_id]) for product_id in smallest) > max_images:
-        raise ValueError("Two complete chair products are required. Check the index or increase the image limit.")
+        raise ValueError("Two complete products are required. Check the index or increase the image limit.")
     Random(seed).shuffle(product_ids)
 
     sample = []
@@ -111,8 +124,10 @@ def sample_chair_products(
         if len(views) <= remaining:
             sample.extend(views)
 
-    for image in sample:
-        if not (root / image.path).is_file():
-            raise FileNotFoundError(f"Missing {root / image.path}. Check that chair_final/ is fully extracted.")
-
     return sorted(sample, key=lambda image: image.image_id)
+
+
+def validate_images(root: Path, images: list[ProductImage]) -> None:
+    for image in images:
+        if not (root / image.path).is_file():
+            raise FileNotFoundError(f"Missing {root / image.path}. Extract the dataset images for this category.")

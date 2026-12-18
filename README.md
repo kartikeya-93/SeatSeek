@@ -1,16 +1,17 @@
 # SeatSeek
 
-SeatSeek uses product photos to find visually similar chairs and sofas and suggest shopping searches. The first benchmark measures how often pretrained CLIP ViT-B/32 retrieves another photo of the same chair product. [CLIP model card](https://huggingface.co/openai/clip-vit-base-patch32)
+SeatSeek uses product photos to find visually similar chairs and sofas and suggest shopping searches. Its benchmarks measure how often pretrained CLIP ViT-B/32 retrieves another photo of the same product. [CLIP model card](https://huggingface.co/openai/clip-vit-base-patch32)
 
-## Initial results
+## Retrieval benchmarks
 
-The seed-42 run evaluated 2,000 held-out photos across 356 chair products.
+Each seed-42 run evaluated 2,000 held-out photos within one category from the Stanford Online Products test split.
 
-| Recall@1 | Recall@5 | Recall@10 |
-| ---: | ---: | ---: |
-| 77.15% | 88.15% | 91.45% |
+| Category | Products | Recall@1 | Recall@5 | Recall@10 |
+| --- | ---: | ---: | ---: | ---: |
+| Chairs | 356 | 77.15% | 88.15% | 91.45% |
+| Sofas | 420 | 69.60% | 81.50% | 85.00% |
 
-The first result showed a different product for 457 queries. The notebook displays a sample of these misses alongside the first correct match.
+The first result showed a different product for 457 chair queries and 608 sofa queries. The chair notebook displays a sample of misses alongside the first correct match.
 
 ## Run SeatSeek with Docker Compose
 
@@ -25,9 +26,9 @@ Open `http://127.0.0.1:8080` for the app and `http://127.0.0.1:8080/api/docs` fo
 
 `docker compose down` stops the stack. The database and downloaded checkpoint are stored in named volumes. Set `SEATSEEK_WEB_PORT` or `SEATSEEK_DB_PORT` to use different local ports. To choose a database password, set `POSTGRES_PASSWORD` before the first startup.
 
-## Run the demo with generated product photos
+## Run the demo catalog
 
-The [demo catalogue](demo/catalogue.csv) contains five chair photos and three sofa photos. The demo uses its own database under the `seatseek-demo` Compose project. Pick **Chairs** or **Sofas**, then upload an image or use the sample photo for that category.
+The [demo catalogue](demo/catalogue.csv) contains 22 chairs and 22 sofas. It includes the original generated photos and openly licensed photos of chairs and sofas from Wikimedia Commons. The demo uses its own database under the `seatseek-demo` Compose project. Pick **Chairs** or **Sofas**, then upload an image or use the sample photo for that category. [Photo credits and licenses](demo/photo-credits.md)
 
 ```sh
 sh scripts/start-demo.sh
@@ -44,7 +45,7 @@ The [image prompts](demo/image-prompts.md) document how the catalogue photos wer
 Use a personal GitHub account with included Codespaces usage. If your account has a payment method, set a **$0 Codespaces budget** with **Stop usage when budget limit is reached** enabled before creating the Codespace. [Included usage](https://docs.github.com/en/codespaces/troubleshooting/troubleshooting-included-usage) · [GitHub billing settings](https://github.com/settings/billing)
 
 1. Open the [SeatSeek Codespace creation page](https://codespaces.new/kartikeya-93/SeatSeek/tree/main) and choose a **2-core** machine.
-2. In the browser terminal, run `sh scripts/start-demo.sh`. First startup builds the containers, downloads CLIP, and indexes the generated chairs and sofas.
+2. In the browser terminal, run `sh scripts/start-demo.sh`. First startup builds the containers, downloads CLIP, and indexes the demo chairs and sofas.
 3. In the **Ports** tab, open the **SeatSeek demo** link for port `8090`. To share it, change that port’s visibility to **Public**. The address works while the Codespace is running. [Port forwarding](https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace)
 4. Stop the Codespace when you finish to pause compute usage. Delete it when you’re done with the demo to free up its storage. [Managing Codespaces usage](https://docs.github.com/en/codespaces/troubleshooting/troubleshooting-included-usage)
 
@@ -58,10 +59,11 @@ source .venv/bin/activate
 python -m pip install -r ml/requirements.txt
 ```
 
-Download the Stanford Online Products archive and extract it so `data/Stanford_Online_Products/` contains `Ebay_train.txt`, `Ebay_test.txt`, and `chair_final/`. The archive is about 2.9 GB. Alternatively, pass the extracted folder to `--dataset`. [Stanford project page](https://cvgl.stanford.edu/projects/lifted_struct/) · [Authors’ download mirrors](https://github.com/rksltnl/Deep-Metric-Learning-CVPR16#stanford-online-products-dataset)
+Download the Stanford Online Products archive and extract it so `data/Stanford_Online_Products/` contains `Ebay_train.txt`, `Ebay_test.txt`, and the image folder for the category you want to evaluate, `chair_final/` or `sofa_final/`. The archive is about 2.9 GB. Alternatively, pass the extracted folder to `--dataset`. [Stanford project page](https://cvgl.stanford.edu/projects/lifted_struct/) · [Authors’ download mirrors](https://github.com/rksltnl/Deep-Metric-Learning-CVPR16#stanford-online-products-dataset)
 
 ```sh
 python -m ml.evaluate
+python -m ml.evaluate --category sofa
 ```
 
 The first run downloads the pretrained checkpoint into `data/huggingface/`. The runner automatically selects CUDA, Apple MPS, or CPU. Use `--max-images 40` for a quick trial or `--device cpu` to select the CPU explicitly. Set `--output` to keep runs in separate directories.
@@ -74,7 +76,7 @@ To review misses with the images side by side, start `jupyter lab` and open [the
 - Embed each photo once. Rank every other photo by cosine similarity. A match is any image with the query's product ID. Break exact similarity ties by ascending image ID.
 - Report Recall@1, Recall@5, and Recall@10 as the share of queries with at least one match in the first 1, 5, or 10 results. Each gallery contains one fewer image than the sample.
 
-The default output folder is `results/clip-vit-b32/`. It contains `metrics.json`, `sample.csv`, and `failures.json`. The failures include each top-1 miss, its top retrieved images, and the rank of its first correct match.
+The default output folders are `results/clip-vit-b32/` for chairs and `results/clip-vit-b32-sofa/` for sofas. Each contains `metrics.json`, `sample.csv`, and `failures.json`. The failures include each top-1 miss, its top retrieved images, and the rank of its first correct match.
 
 ## Build and search the catalogue
 

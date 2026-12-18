@@ -1,4 +1,4 @@
-"""Run exact cosine retrieval on held-out Stanford Online Products chairs."""
+"""Run exact cosine retrieval on a held-out Stanford Online Products category."""
 
 import argparse
 from collections import Counter
@@ -11,7 +11,8 @@ from pathlib import Path
 import numpy as np
 
 from ml.clip_embedder import MODEL_ID, MODEL_REVISION, ClipEmbedder
-from ml.prepare_data import ChairImage, sample_test_chairs
+from ml.prepare_data import ProductImage, sample_test_products
+from ml.product_categories import ProductCategory
 
 
 RECALL_CUTOFFS = (1, 5, 10)
@@ -20,7 +21,7 @@ DEFAULT_OUTPUT = Path("results/clip-vit-b32")
 logger = logging.getLogger(__name__)
 
 
-def evaluate_retrieval(images: list[ChairImage], embeddings: np.ndarray) -> tuple[dict, list[dict]]:
+def evaluate_retrieval(images: list[ProductImage], embeddings: np.ndarray) -> tuple[dict, list[dict]]:
     """Return Recall@K and top-1 misses for L2-normalized vectors in image order."""
     product_counts = Counter(image.product_id for image in images)
     if len(product_counts) < 2 or min(product_counts.values()) < 2:
@@ -76,8 +77,9 @@ def evaluate_retrieval(images: list[ChairImage], embeddings: np.ndarray) -> tupl
 
 def run_baseline(
     dataset: Path = DEFAULT_DATASET,
-    output: Path = DEFAULT_OUTPUT,
+    output: Path | None = None,
     *,
+    category: ProductCategory = ProductCategory.CHAIR,
     max_images: int = 2_000,
     seed: int = 42,
     batch_size: int = 32,
@@ -85,8 +87,8 @@ def run_baseline(
 ) -> tuple[dict, list[dict]]:
     if batch_size < 1:
         raise ValueError("Batch size must be positive.")
-    images = sample_test_chairs(dataset, max_images, seed)
-    logger.info("Selected %d held-out chair images", len(images))
+    images = sample_test_products(dataset, category, max_images, seed)
+    logger.info("Selected %d held-out %s images", len(images), category)
     embedder = ClipEmbedder(device)
     embeddings = embedder.encode([dataset / image.path for image in images], batch_size)
     metrics, failures = evaluate_retrieval(images, embeddings)
@@ -95,11 +97,16 @@ def run_baseline(
         "model_revision": MODEL_REVISION,
         "device": str(embedder.device),
         "split": "Ebay_test.txt",
+        "category": category.value,
         "seed": seed,
         "max_images": max_images,
         **metrics,
     }
 
+    if output is None:
+        output = DEFAULT_OUTPUT
+        if category != ProductCategory.CHAIR:
+            output = output.with_name(f"{output.name}-{category.value}")
     output.mkdir(parents=True, exist_ok=True)
     (output / "failures.json").write_text(json.dumps(failures, indent=2) + "\n", encoding="utf-8")
     with (output / "sample.csv").open("w", newline="", encoding="utf-8") as manifest:
@@ -107,13 +114,15 @@ def run_baseline(
         writer.writeheader()
         writer.writerows(asdict(image) for image in images)
     (output / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
+    logger.info("Wrote baseline reports to %s", output)
     return metrics, failures
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET)
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--category", type=ProductCategory, choices=list(ProductCategory), default=ProductCategory.CHAIR)
     parser.add_argument("--max-images", type=int, default=2_000)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--batch-size", type=int, default=32)
@@ -126,7 +135,6 @@ def main() -> None:
     except (OSError, ImportError, ValueError) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
     print(json.dumps(metrics, indent=2))
-    logger.info("Wrote baseline reports to %s", args.output)
 
 
 if __name__ == "__main__":

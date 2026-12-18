@@ -14,7 +14,7 @@ import numpy as np
 from ml.clip_embedder import MODEL_ID as CLIP_ID, MODEL_REVISION as CLIP_REVISION, ClipEmbedder, resolve_device
 from ml.dinov2_embedder import MODEL_ID as DINO_ID, MODEL_REVISION as DINO_REVISION, Dinov2Embedder
 from ml.evaluate import DEFAULT_DATASET, RECALL_CUTOFFS, evaluate_retrieval
-from ml.prepare_data import ChairImage, sample_test_chairs, split_training_chairs
+from ml.prepare_data import ProductImage, sample_test_chairs, split_training_chairs
 
 
 DEFAULT_OUTPUT = Path("results/metric-learning")
@@ -39,8 +39,8 @@ def project_embeddings(embeddings: np.ndarray, weight: np.ndarray) -> np.ndarray
 
 
 def fit_projection(
-    training: list[ChairImage], train_vectors: np.ndarray,
-    validation: list[ChairImage], validation_vectors: np.ndarray, epochs: int, seed: int,
+    training: list[ProductImage], train_vectors: np.ndarray,
+    validation: list[ProductImage], validation_vectors: np.ndarray, epochs: int, seed: int,
 ) -> tuple[np.ndarray, list[dict], int]:
     import torch
     from torch.nn import functional as F

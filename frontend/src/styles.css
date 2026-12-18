@@ -33,6 +33,8 @@ img { display: block; max-width: 100%; }
 .repo-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: .875rem; font-weight: 700; }
 .repo-link:hover { color: var(--accent); }
 .main-content { padding-block: 56px 72px; }
+.photo-credits { margin-top: 28px; color: var(--muted); font-size: .875rem; }
+.photo-credits a { text-decoration: underline; text-underline-offset: 3px; }
 
 .hero { display: grid; grid-template-columns: minmax(0, .86fr) minmax(0, 1fr); gap: clamp(36px, 6vw, 96px); align-items: center; }
 .hero h1 { font: 400 clamp(5.25rem, 10vw, 9.6rem)/.82 var(--display); letter-spacing: -.058em; margin: 0; }

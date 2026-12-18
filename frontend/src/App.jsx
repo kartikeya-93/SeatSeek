@@ -204,6 +204,9 @@ export default function App() {
         {result !== null && (
           <ResultsGrid matches={result.matches} shoppingQuery={result.shopping_query} category={categoryDetails} headingRef={resultsHeading} />
         )}
+        <footer className="photo-credits">
+          <a href="https://github.com/kartikeya-93/SeatSeek/blob/main/demo/photo-credits.md">Demo photo credits</a>
+        </footer>
       </main>
     </>
   );
