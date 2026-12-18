@@ -31,5 +31,5 @@ export function submitFeedback(itemId, isGood) {
 }
 
 export function catalogueImage(path) {
-  return `${API_PREFIX}${path}`;
+  return path.startsWith(`${API_PREFIX}/`) ? path : `${API_PREFIX}${path}`;
 }

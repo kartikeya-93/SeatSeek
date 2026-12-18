@@ -12,6 +12,7 @@ import psycopg
 from db.catalogue import find_neighbours, upsert_items
 from ml.clip_embedder import ClipEmbedder
 from ml.evaluate import DEFAULT_DATASET, DEFAULT_OUTPUT
+from ml.prepare_data import sample_test_chairs
 
 
 def read_manifest(manifest: Path, dataset: Path) -> list[tuple[int, str]]:
@@ -46,10 +47,15 @@ def read_manifest(manifest: Path, dataset: Path) -> list[tuple[int, str]]:
 
 def index_catalogue(
     dsn: str, manifest: Path, dataset: Path, batch_size: int, device: str,
+    *, stanford_test_sample: int | None = None,
 ) -> int:
     if batch_size < 1:
         raise ValueError("Batch size must be positive.")
-    entries = read_manifest(manifest, dataset)
+    if stanford_test_sample is None:
+        entries = read_manifest(manifest, dataset)
+    else:
+        images = sample_test_chairs(dataset, max_images=stanford_test_sample)
+        entries = [(image.product_id, image.path) for image in sorted(images, key=lambda image: image.path)]
     with psycopg.connect(dsn) as conn:
         vectors = ClipEmbedder(device).encode([dataset / path for _, path in entries], batch_size)
         rows = (
@@ -64,9 +70,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     subcommands = parser.add_subparsers(dest="command", required=True)
 
-    index = subcommands.add_parser("index", help="Embed and upsert the images in a CSV manifest.")
-    index.add_argument("--manifest", type=Path, default=DEFAULT_OUTPUT / "sample.csv")
-    index.add_argument("--dataset", type=Path, default=DEFAULT_DATASET)
+    index = subcommands.add_parser("index", help="Embed and upsert catalogue images.")
+    sources = index.add_mutually_exclusive_group()
+    sources.add_argument("--manifest", type=Path, default=DEFAULT_OUTPUT / "sample.csv")
+    sources.add_argument("--stanford-test-sample", type=int, metavar="MAX_IMAGES", help="Select whole products from the official test split using seed 42.")
+    index.add_argument("--dataset", type=Path, default=Path(os.environ.get("SEATSEEK_DATASET_DIR", DEFAULT_DATASET)))
     index.add_argument("--batch-size", type=int, default=32)
 
     search = subcommands.add_parser("search", help="Print the closest catalogue photos as JSON.")
@@ -84,7 +92,10 @@ def main() -> None:
 
     try:
         if args.command == "index":
-            count = index_catalogue(dsn, args.manifest, args.dataset, args.batch_size, args.device)
+            count = index_catalogue(
+                dsn, args.manifest, args.dataset, args.batch_size, args.device,
+                stanford_test_sample=args.stanford_test_sample,
+            )
             print(f"Indexed {count:,} catalogue images.")
         else:
             if not args.image.is_file():

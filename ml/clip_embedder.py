@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Sequence
 import logging
+import os
 from pathlib import Path
 
 import numpy as np
@@ -10,7 +11,8 @@ from PIL import Image, ImageOps
 
 MODEL_ID = "openai/clip-vit-base-patch32"
 MODEL_REVISION = "3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268"
-MODEL_CACHE = Path(__file__).resolve().parents[1] / "data" / "huggingface" / "hub"
+DEFAULT_MODEL_CACHE = Path(__file__).resolve().parents[1] / "data" / "huggingface" / "hub"
+MODEL_CACHE = Path(os.environ.get("SEATSEEK_MODEL_CACHE", DEFAULT_MODEL_CACHE))
 EMBEDDING_DIMENSION = 512
 logger = logging.getLogger(__name__)
 

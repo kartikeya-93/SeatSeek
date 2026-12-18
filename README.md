@@ -12,6 +12,19 @@ The seed-42 run evaluated 2,000 held-out photos across 356 chair products.
 
 The first result showed a different product for 457 queries. The notebook displays a sample of these misses alongside the first correct match.
 
+## Run SeatSeek with Docker Compose
+
+With Docker Compose installed, extract the Stanford Online Products archive to `data/Stanford_Online_Products/`. Set `SEATSEEK_CATALOGUE_DIR` to use another directory. Then build and start the stack from the project root.
+
+```sh
+docker compose up --build -d --wait --wait-timeout 600
+docker compose run --rm api python -m ml.index_catalogue index --stanford-test-sample 2000
+```
+
+Open `http://127.0.0.1:8080` for the app and `http://127.0.0.1:8080/api/docs` for the API docs. The first startup fetches the CLIP checkpoint. The index command embeds photos on CPU. For a quick trial, use `--stanford-test-sample 40`. To use your own catalogue, put `catalogue.csv` alongside the images and pass `--manifest /catalogue/catalogue.csv` in place of the sample option.
+
+`docker compose down` stops the stack. The database and downloaded checkpoint are stored in named volumes. Set `SEATSEEK_WEB_PORT` or `SEATSEEK_DB_PORT` to use different local ports. To choose a database password, set `POSTGRES_PASSWORD` before the first startup.
+
 ## Run the baseline
 
 Set up Python 3.11 or newer from the project root.

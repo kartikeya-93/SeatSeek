@@ -16,5 +16,48 @@ services:
       timeout: 3s
       retries: 15
 
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SEATSEEK_DATABASE_URL: host=db dbname=seatseek user=seatseek
+      PGPASSWORD: ${POSTGRES_PASSWORD:-seatseek}
+      SEATSEEK_DATASET_DIR: /catalogue
+      SEATSEEK_DEVICE: cpu
+      SEATSEEK_MODEL_CACHE: /model-cache/hub
+      HF_HOME: /model-cache
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: "1"
+    volumes:
+      - type: bind
+        source: ${SEATSEEK_CATALOGUE_DIR:-./data/Stanford_Online_Products}
+        target: /catalogue
+        read_only: true
+      - seatseek-models:/model-cache
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 5m
+
+  web:
+    build: ./frontend
+    depends_on:
+      api:
+        condition: service_healthy
+        restart: true
+    ports:
+      - "127.0.0.1:${SEATSEEK_WEB_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
 volumes:
   seatseek-db:
+  seatseek-models:
