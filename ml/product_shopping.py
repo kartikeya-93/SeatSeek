@@ -6,48 +6,48 @@ from ml.clip_embedder import MODEL_CACHE, MODEL_ID, MODEL_REVISION
 from ml.product_categories import ProductCategory
 
 
-CHAIR_PHRASES = (
-    "white plastic chair",
-    "white upholstered accent chair",
-    "cream boucle armchair",
-    "beige fabric lounge chair",
-    "grey fabric armchair",
-    "green velvet accent chair",
-    "olive green swivel chair",
-    "blue velvet accent chair",
-    "brown leather lounge chair",
-    "brown leather sling chair",
-    "black leather office chair",
-    "black mesh office chair",
-    "wooden dining chair",
-    "oak dining chair",
-    "wooden dining chair with a woven seat",
-    "wooden rocking chair",
-    "walnut lounge chair",
-    "rattan accent chair",
-    "folding metal chair",
-    "upholstered swivel chair",
-    "metal outdoor chair",
-    "plastic outdoor chair",
-)
+CHAIR_STYLES = {
+    "white plastic chair": ("with a molded seat", "with wooden legs"),
+    "white upholstered accent chair": ("with a rounded back", "with tapered wooden legs"),
+    "cream boucle armchair": ("with a rounded back and wooden legs", "with a barrel back"),
+    "beige fabric lounge chair": ("with wooden armrests", "with a reclined back"),
+    "grey fabric armchair": ("with wide padded arms", "with tapered wooden legs"),
+    "green velvet accent chair": ("with a curved back", "with brass legs"),
+    "olive green swivel chair": ("with a rounded back", "with a round swivel base"),
+    "blue velvet accent chair": ("with channel tufting", "with tapered legs"),
+    "brown leather lounge chair": ("with a low-profile wooden frame", "with wooden armrests and tapered legs", "with a black metal frame"),
+    "brown leather sling chair": ("with a tubular frame", "with a black steel frame"),
+    "black leather office chair": ("with a high back", "with padded armrests"),
+    "black mesh office chair": ("with a headrest", "with adjustable armrests"),
+    "wooden dining chair": ("with a slatted back", "with a padded seat"),
+    "oak dining chair": ("with a spindle back", "with a woven seat"),
+    "wooden dining chair with a woven seat": ("and a curved spindle back", "and tapered wooden legs"),
+    "wooden rocking chair": ("with a slatted back", "with padded cushions"),
+    "walnut lounge chair": ("with rust fabric cushions", "with open wooden arms", "with a low-profile wooden frame"),
+    "rattan accent chair": ("with a curved back", "with a padded seat"),
+    "folding metal chair": ("with a padded seat", "with a slatted back"),
+    "upholstered swivel chair": ("with a rounded back", "with a round base"),
+    "metal outdoor chair": ("with a mesh seat", "with a slatted back"),
+    "plastic outdoor chair": ("with wide armrests", "with a slatted back"),
+}
 
 
-SOFA_PHRASES = (
-    "brown leather two seater sofa",
-    "cognac leather three seater sofa",
-    "black leather three seater sofa",
-    "beige linen sectional sofa with chaise",
-    "grey fabric corner sofa",
-    "cream boucle sofa",
-    "olive green velvet loveseat",
-    "blue velvet sofa",
-    "curved fabric sofa",
-    "wooden frame sofa with cushions",
-)
+SOFA_STYLES = {
+    "brown leather two seater sofa": ("with sloping arms", "with tapered wooden legs", "with sloping arms and tapered wooden legs"),
+    "cognac leather three seater sofa": ("with wide square arms", "with short wooden legs", "with wide square arms and short wooden legs"),
+    "black leather three seater sofa": ("with padded square arms", "with a high back", "with loose back cushions"),
+    "beige L-shaped sectional sofa": ("with a chaise and loose cushions", "with wide upholstered arms"),
+    "grey fabric corner sofa": ("with a chaise lounge", "with loose back cushions"),
+    "cream boucle sofa": ("with a curved back", "with rounded arms"),
+    "olive green velvet loveseat": ("with a channel tufted back", "with brass legs", "with a channel tufted back and brass legs"),
+    "blue velvet sofa": ("with a button tufted back", "with tapered legs"),
+    "curved fabric sofa": ("with rounded arms", "with a low back"),
+    "wooden frame sofa with cushions": ("and open wooden arms", "and tapered wooden legs"),
+}
 
-SHOPPING_PHRASES = {
-    ProductCategory.CHAIR: CHAIR_PHRASES,
-    ProductCategory.SOFA: SOFA_PHRASES,
+SHOPPING_STYLES = {
+    ProductCategory.CHAIR: CHAIR_STYLES,
+    ProductCategory.SOFA: SOFA_STYLES,
 }
 
 
@@ -62,14 +62,34 @@ class ProductShopping:
         model = CLIPTextModelWithProjection.from_pretrained(
             MODEL_ID, revision=MODEL_REVISION, cache_dir=MODEL_CACHE, use_safetensors=False,
         ).eval()
+        self.phrases = {}
         self.embeddings = {}
+        self.style_offsets = {}
         with torch.inference_mode():
-            for category, phrases in SHOPPING_PHRASES.items():
-                prompts = [f"a product photo of a {phrase}" for phrase in phrases]
-                inputs = tokenizer(prompts, padding=True, return_tensors="pt")
-                features = model(**inputs).text_embeds.float()
-                self.embeddings[category] = torch.nn.functional.normalize(features, dim=1).numpy()
+            for category, styles in SHOPPING_STYLES.items():
+                phrases = []
+                offsets = [0]
+                for base, details in styles.items():
+                    phrases.append(base)
+                    phrases.extend(f"{base} {detail}" for detail in details)
+                    offsets.append(len(phrases))
+
+                batches = []
+                for start in range(0, len(phrases), 32):
+                    prompts = [f"a product photo of a {phrase}" for phrase in phrases[start:start + 32]]
+                    inputs = tokenizer(prompts, padding=True, return_tensors="pt")
+                    features = model(**inputs).text_embeds.float()
+                    batches.append(torch.nn.functional.normalize(features, dim=1).numpy())
+
+                self.phrases[category] = phrases
+                self.embeddings[category] = np.concatenate(batches)
+                self.style_offsets[category] = offsets
 
     def phrase(self, image_embedding: np.ndarray, category: ProductCategory) -> str:
         scores = self.embeddings[category] @ image_embedding
-        return SHOPPING_PHRASES[category][int(scores.argmax())]
+        offsets = self.style_offsets[category]
+        # Rank the base styles first, then compare the best style with its more detailed descriptions.
+        best_style = int(scores[offsets[:-1]].argmax())
+        start, stop = offsets[best_style:best_style + 2]
+        best_phrase = start + int(scores[start:stop].argmax())
+        return self.phrases[category][best_phrase]

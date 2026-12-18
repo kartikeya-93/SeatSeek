@@ -116,7 +116,7 @@ curl -H 'Content-Type: application/json' \
 
 Use an item `id` from the search response when submitting feedback. Each match includes an `image_url` path for loading its catalogue photo from the same API. Use JPEG, PNG, or WebP for catalogue photos and uploads. Uploads can be up to 10 MiB and 24 megapixels.
 
-Send the same upload to `POST /search/with-shopping` for a response containing `matches` and `shopping_query`. Both search endpoints default to chairs. Add `?category=sofa` to search sofa photos. CLIP scores descriptions from the selected category against the uploaded photo. The query is `null` if the text model or tokenizer is unavailable.
+Send the same upload to `POST /search/with-shopping` for a response containing `matches` and `shopping_query`. Both search endpoints default to chairs. Add `?category=sofa` to search sofa photos. CLIP scores the styles in the selected category, then adds details such as sloping arms or a tubular frame when a more specific description scores higher. The query is `null` if the text model or tokenizer is unavailable.
 
 The model loads once at startup. Set `SEATSEEK_DATASET_DIR` if the API should serve photos from a custom catalogue root, or `SEATSEEK_DEVICE=cpu` to run inference on CPU.
 
