@@ -1,9 +1,8 @@
-import { useState } from 'react';
-import { ArrowRight, ArrowUpRight, Check, ImageOff, LoaderCircle, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ArrowRight, ArrowUpRight, Check, ImageOff, LoaderCircle, ShoppingBag, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { catalogueImage, submitFeedback } from '../api.js';
 
-function ShoppingSearch({ suggestion, title }) {
-  const [query, setQuery] = useState(suggestion ?? '');
+function ShoppingSearch({ query, onQueryChange, inputRef, title }) {
   const canSearch = Boolean(query.trim());
 
   return (
@@ -11,11 +10,12 @@ function ShoppingSearch({ suggestion, title }) {
       <label htmlFor="shopping-query">Shop for this style</label>
       <input
         id="shopping-query"
+        ref={inputRef}
         form="google-shopping-search"
         name="q"
         type="search"
         value={query}
-        onChange={(event) => setQuery(event.target.value)}
+        onChange={(event) => onQueryChange(event.target.value)}
         placeholder={`Describe the ${title.toLowerCase()}`}
         required
         maxLength={120}
@@ -41,12 +41,13 @@ function ShoppingSearch({ suggestion, title }) {
   );
 }
 
-function ResultCard({ match, title, showScore, styleReasons }) {
+function ResultCard({ match, title, showScore, styleReasons, onShopMatch }) {
   const [imageUnavailable, setImageUnavailable] = useState(false);
   const [vote, setVote] = useState(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
-  const name = match.title || `${title} ${match.product_id}`;
+  const matchTitle = match.title?.trim();
+  const name = matchTitle || `${title} ${match.product_id}`;
 
   async function voteForResult(isGood) {
     setPending(true);
@@ -81,15 +82,27 @@ function ResultCard({ match, title, showScore, styleReasons }) {
           {showScore && <span className="score" title="Cosine similarity">{match.similarity.toFixed(3)}</span>}
         </div>
         {!!styleReasons?.length && <p className="style-reasons">{styleReasons.join(' · ')}</p>}
-        <div className="feedback-buttons" role="group" aria-label={`Feedback for ${name}`}>
-          <button type="button" aria-pressed={vote === true} disabled={pending || vote !== null} onClick={() => voteForResult(true)}>
-            {vote === true ? <Check size={15} aria-hidden="true" /> : <ThumbsUp size={15} aria-hidden="true" />}
-            Good match
-          </button>
-          <button type="button" aria-pressed={vote === false} disabled={pending || vote !== null} onClick={() => voteForResult(false)}>
-            {vote === false ? <Check size={15} aria-hidden="true" /> : <ThumbsDown size={15} aria-hidden="true" />}
-            Bad match
-          </button>
+        <div className="result-card-actions">
+          {matchTitle && (
+            <button
+              type="button"
+              className="button button-secondary shop-match"
+              onClick={() => onShopMatch(matchTitle)}
+            >
+              <ShoppingBag size={16} aria-hidden="true" />
+              Shop this match<span className="sr-only"> — {matchTitle}</span>
+            </button>
+          )}
+          <div className="feedback-buttons" role="group" aria-label={`Feedback for ${name}`}>
+            <button type="button" aria-pressed={vote === true} disabled={pending || vote !== null} onClick={() => voteForResult(true)}>
+              {vote === true ? <Check size={15} aria-hidden="true" /> : <ThumbsUp size={15} aria-hidden="true" />}
+              Good match
+            </button>
+            <button type="button" aria-pressed={vote === false} disabled={pending || vote !== null} onClick={() => voteForResult(false)}>
+              {vote === false ? <Check size={15} aria-hidden="true" /> : <ThumbsDown size={15} aria-hidden="true" />}
+              Bad match
+            </button>
+          </div>
         </div>
         {error && <p className="error-text" role="alert">{error}</p>}
         <span className="sr-only" role="status">{pending ? 'Saving feedback' : vote !== null ? 'Feedback saved' : ''}</span>
@@ -99,8 +112,17 @@ function ResultCard({ match, title, showScore, styleReasons }) {
 }
 
 export default function ResultsGrid({ matches, shoppingQuery, styleRanked, category, otherCategory, onSearchOther, searching, searchingOther, error, headingRef }) {
+  const [query, setQuery] = useState(shoppingQuery ?? '');
+  const shoppingInput = useRef(null);
   const rankingLabel = styleRanked ? 'Ranked by shared style and visual similarity' : 'Ranked by visual similarity';
   const hasDetailedMatch = matches.slice(0, 3).some(match => match.style_reasons?.length >= 2);
+
+  function shopMatch(title) {
+    setQuery(title);
+    shoppingInput.current?.focus({ preventScroll: true });
+    shoppingInput.current?.scrollIntoView({ block: 'center' });
+  }
+
   return (
     <section className="results" aria-labelledby="results-title">
       <div className="results-heading">
@@ -120,7 +142,7 @@ export default function ResultsGrid({ matches, shoppingQuery, styleRanked, categ
       {styleRanked && matches.length > 0 && !hasDetailedMatch && (
         <p className="catalogue-note">These are the closest examples in the demo catalog. Try a shopping search for more options.</p>
       )}
-      <ShoppingSearch suggestion={shoppingQuery} title={category.title} />
+      <ShoppingSearch query={query} onQueryChange={setQuery} inputRef={shoppingInput} title={category.title} />
       {!!matches.length && (
         <ul className="results-grid">
           {matches.map((match, index) => (
@@ -130,6 +152,7 @@ export default function ResultsGrid({ matches, shoppingQuery, styleRanked, categ
               title={category.title}
               showScore={!styleRanked}
               styleReasons={styleRanked && index < 3 ? match.style_reasons : null}
+              onShopMatch={shopMatch}
             />
           ))}
         </ul>

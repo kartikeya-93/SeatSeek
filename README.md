@@ -42,6 +42,8 @@ Open `http://127.0.0.1:8090` to try image search and feedback. SeatSeek gives ex
 
 The **Search for** menu applies to the current photo and crop, including when you started with a sample. Demo cards show descriptive furniture names so you can tell similar results apart.
 
+Select **Shop this match** on a named result to put its description into the editable shopping field.
+
 For a hosted demo, an Oracle Cloud Always Free Ampere A1 VM can run the same Compose stack. Oracle currently documents an allowance equivalent to 2 OCPUs and 12 GB of RAM in the account’s home region. Capacity varies by region, and Oracle can reclaim idle instances. [Oracle Always Free resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)
 
 The [image prompts](demo/image-prompts.md) document how the catalogue photos were made.
