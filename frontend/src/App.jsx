@@ -101,7 +101,7 @@ export default function App() {
     if (previousPhoto === null) setResult(null);
     try {
       const searchPhoto = previousPhoto ?? await cropPhoto(photo.current, crop);
-      const response = await searchProducts(searchPhoto, target, { styleReference: previousPhoto !== null });
+      const response = await searchProducts(searchPhoto, target);
       setCategory(target);
       setResult({ ...response, photo: searchPhoto });
     } catch (failure) {

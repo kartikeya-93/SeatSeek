@@ -84,6 +84,7 @@ img { display: block; max-width: 100%; }
 .results-heading h2 { scroll-margin-top: 28px; font-size: clamp(2.75rem, 5vw, 4.2rem); }
 .results-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 16px; }
 .results-error { margin: 0 0 14px; }
+.catalogue-note { margin: 0 0 14px; color: var(--muted); font-size: .9rem; line-height: 1.5; }
 .shopping-search { margin-bottom: 22px; padding: 16px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
 .shopping-search label { display: block; margin-bottom: 8px; font-size: .9rem; font-weight: 800; }
 .shopping-search-controls { display: flex; flex-wrap: wrap; gap: 8px; }

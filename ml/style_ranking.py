@@ -1,4 +1,4 @@
-"""Rank cross-category matches by CLIP color and shape cues."""
+"""Rank seating matches by CLIP color, shape, and frame cues."""
 
 from collections.abc import Callable
 
@@ -17,18 +17,22 @@ COLOR_PROMPTS = (
 SHAPES = (
     ("a rounded back", "a straight angular back"),
     ("rounded padded arms", "straight square arms"),
-    ("an exposed wood frame", "a fully upholstered frame"),
+    ("an exposed frame with open sides", "a fully upholstered frame"),
     ("a tufted back", "a smooth plain back"),
 )
 SHAPE_PROMPTS = (
     "a product photo of upholstered seating with {feature}",
     "a photo of a chair or sofa with {feature}",
 )
+FRAME_FEATURES = ("an exposed tubular frame", "a solid wooden frame", "a fully upholstered frame")
+FRAME_PROMPT = "a product photo of seating furniture with {feature}"
 # CLIP similarities are ranking signals. Keep close scores from turning into stated traits.
 COLOR_MARGIN = 0.004
 SHAPE_MARGIN = 0.012
-COLOR_WEIGHT = 0.04
+FRAME_MARGIN = 0.012
+COLOR_WEIGHT = 0.05
 SHAPE_WEIGHT = 0.01
+FRAME_WEIGHT = 0.025
 
 
 class StyleRanker:
@@ -40,11 +44,13 @@ class StyleRanker:
             for pair in SHAPES for feature in pair for prompt in SHAPE_PROMPTS
         ]).reshape(len(SHAPES), 2, len(SHAPE_PROMPTS), -1).mean(axis=2)
         self.shape_directions = shapes[:, 0] - shapes[:, 1]
+        self.frame_vectors = encode([FRAME_PROMPT.format(feature=feature) for feature in FRAME_FEATURES])
 
     def rank(self, reference: np.ndarray, matches: list[dict]) -> list[dict]:
         embeddings = np.asarray([reference, *(match["embedding"] for match in matches)], dtype=np.float32)
         colors = [self.color(scores) for scores in embeddings @ self.color_vectors.T]
         shapes = embeddings @ self.shape_directions.T
+        tubular = self.tubular_frames(embeddings)
 
         ranked = []
         for index, match in enumerate(matches, start=1):
@@ -55,13 +61,20 @@ class StyleRanker:
                 reasons.append(f"Similar {colors[0]} color")
 
             shape = self.shared_shape(shapes[0], shapes[index])
-            if shape is not None:
+            if tubular[0] and tubular[index]:
+                score += FRAME_WEIGHT
+                reasons.append("Exposed tubular frame")
+            elif shape is not None:
                 score += SHAPE_WEIGHT
                 reasons.append(shape)
 
             ranked.append((score, {**match, "style_reasons": reasons} if reasons else match))
 
         return [match for _, match in sorted(ranked, key=lambda entry: entry[0], reverse=True)]
+
+    def tubular_frames(self, embeddings: np.ndarray) -> np.ndarray:
+        scores = embeddings @ self.frame_vectors.T
+        return scores[:, 0] - scores[:, 1:].max(axis=1) >= FRAME_MARGIN
 
     @staticmethod
     def color(scores: np.ndarray) -> str | None:

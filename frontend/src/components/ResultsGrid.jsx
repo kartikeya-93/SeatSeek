@@ -99,6 +99,7 @@ function ResultCard({ match, title, showScore, styleReasons }) {
 
 export default function ResultsGrid({ matches, shoppingQuery, styleRanked, category, otherCategory, onSearchOther, searching, error, headingRef }) {
   const rankingLabel = styleRanked ? 'Ranked by shared style and visual similarity' : 'Ranked by visual similarity';
+  const hasDetailedMatch = matches.slice(0, 3).some(match => match.style_reasons?.length >= 2);
   return (
     <section className="results" aria-labelledby="results-title">
       <div className="results-heading">
@@ -115,6 +116,9 @@ export default function ResultsGrid({ matches, shoppingQuery, styleRanked, categ
         </div>
       </div>
       {error && <p className="error-text results-error" role="alert">{error}</p>}
+      {styleRanked && matches.length > 0 && !hasDetailedMatch && (
+        <p className="catalogue-note">These are the closest examples in the demo catalog. Try a shopping search for more options.</p>
+      )}
       <ShoppingSearch suggestion={shoppingQuery} title={category.title} />
       {!!matches.length && (
         <ul className="results-grid">

@@ -16,11 +16,10 @@ async function request(path, options) {
   return body;
 }
 
-export function searchProducts(photo, category, { styleReference = false } = {}) {
+export function searchProducts(photo, category) {
   const body = new FormData();
   body.append('file', photo, 'product.jpg');
-  const params = new URLSearchParams({ category });
-  if (styleReference) params.set('style_reference', 'true');
+  const params = new URLSearchParams({ category, style_reference: 'true' });
   return request(`/search/with-shopping?${params}`, { method: 'POST', body });
 }
 

@@ -20,6 +20,7 @@ CHAIR_STYLES = {
     "blue velvet accent chair": ("with channel tufting", "with tapered legs"),
     "brown leather lounge chair": ("with a low-profile wooden frame", "with wooden armrests and tapered legs", "with a black metal frame"),
     "brown leather sling chair": ("with a tubular frame", "with a black steel frame"),
+    "rust upholstered armchair with an exposed tubular frame": (),
     "black leather office chair": ("with a high back", "with padded armrests"),
     "black mesh office chair": ("with a headrest", "with adjustable armrests"),
     "wooden dining chair": ("with a slatted back", "with a padded seat"),
@@ -66,10 +67,11 @@ SHARED_STYLES = (
     "beige upholstered {product} with rounded arms and loose cushions",
     "grey upholstered {product} with padded arms",
     "blue upholstered {product} with a tufted back",
-    "brown leather {product} with an open wooden frame",
+    "brown leather {product} with an open frame",
     "brown leather {product} with tapered wooden legs and sloping arms",
     "black leather {product} with padded square arms",
-    "rust upholstered {product} with open wooden arms",
+    "rust upholstered {product} with open arms",
+    "rust upholstered {product} with an exposed tubular frame",
 )
 STYLE_TRANSFER_MARGIN = 0.025
 
@@ -98,6 +100,7 @@ class ProductShopping:
         self.phrases = {}
         self.embeddings = {}
         self.style_offsets = {}
+        self.tubular_phrases = {}
         for category, styles in SHOPPING_STYLES.items():
             phrases = []
             offsets = [0]
@@ -109,15 +112,20 @@ class ProductShopping:
             self.phrases[category] = phrases
             self.embeddings[category] = encode([f"a product photo of a {phrase}" for phrase in phrases])
             self.style_offsets[category] = offsets
+            self.tubular_phrases[category] = np.array(["tubular frame" in phrase for phrase in phrases])
 
         self.shared_style_embeddings = {
             category: encode([f"a product photo of a {style.format(product=noun)}" for style in SHARED_STYLES])
             for category, noun in STYLE_NOUNS.items()
         }
+        self.tubular_shared_styles = np.array(["tubular frame" in style for style in SHARED_STYLES])
         self.style_ranker = StyleRanker(encode)
 
     def phrase(self, image_embedding: np.ndarray, category: ProductCategory) -> str:
         scores = self.embeddings[category] @ image_embedding
+        tubular = self.style_ranker.tubular_frames(image_embedding[None, :])[0]
+        if not tubular:
+            scores[self.tubular_phrases[category]] = -np.inf
         offsets = self.style_offsets[category]
         # Rank the base styles first, then compare the best style with its more detailed descriptions.
         best_style = int(scores[offsets[:-1]].argmax())
@@ -130,6 +138,9 @@ class ProductShopping:
         # A description can fit the reference photo better when scored with its original furniture type.
         # Transfer its visual details to the requested category when the difference is clear.
         style_scores = {kind: vectors @ image_embedding for kind, vectors in self.shared_style_embeddings.items()}
+        if not tubular:
+            for candidates in style_scores.values():
+                candidates[self.tubular_shared_styles] = -np.inf
         source_category = max(style_scores, key=lambda kind: style_scores[kind].max())
         source_scores = style_scores[source_category]
         style_index = int(source_scores.argmax())
