@@ -150,6 +150,8 @@ Send the same upload to `POST /search/with-shopping` for a response containing `
 
 The web app sends `style_reference=true` to `/search/with-shopping` to reorder candidates using shared color, shape, and frame cues. The response includes `style_ranked` when this ranking runs and `style_reasons` for matches with shared cues. Each match's `similarity` is its original image cosine score.
 
+Style ranking also gives less weight to a match when the photo and result have clearly different palettes, such as gray and bright red. The overall and upholstery color estimates must agree. An exposed frame or slim base can still carry the match across colors.
+
 The shopping phrase uses separate estimates for the furniture's overall color and upholstery color. When the estimates agree, SeatSeek can add or correct the main color while keeping compatible shades such as olive green or cognac.
 
 The model loads once at startup. Set `SEATSEEK_DATASET_DIR` if the API should serve photos from a custom catalogue root, or `SEATSEEK_DEVICE=cpu` to run inference on CPU.

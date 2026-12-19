@@ -17,6 +17,10 @@ COLOR_PROMPTS = (
     "an interior photograph of a {color} chair or sofa",
 )
 UPHOLSTERY_COLORS = (*COLORS, "cream")
+COLOR_PALETTES = {
+    "neutral": {"white", "grey", "black"},
+    "saturated": {"orange", "red", "yellow", "green", "blue", "purple", "pink"},
+}
 SHAPES = (
     ("a rounded back", "a straight angular back"),
     ("rounded padded arms", "straight square arms"),
@@ -35,9 +39,12 @@ SLIM_BASE_PROMPTS = (
 )
 # CLIP similarities are ranking signals. Keep close scores from turning into stated traits.
 COLOR_MARGIN = 0.004
+PALETTE_MARGIN = 0.006
 SHAPE_MARGIN = 0.012
 FRAME_MARGIN = 0.012
 COLOR_WEIGHT = 0.05
+PALETTE_MISMATCH_WEIGHT = 0.035
+FRAME_PALETTE_MISMATCH_WEIGHT = 0.012
 SHAPE_WEIGHT = 0.01
 FRAME_WEIGHT = 0.025
 SLIM_BASE_WEIGHT = 0.035
@@ -62,7 +69,13 @@ class StyleRanker:
 
     def rank(self, reference: np.ndarray, matches: list[dict], *, category: ProductCategory) -> list[dict]:
         embeddings = np.asarray([reference, *(match["embedding"] for match in matches)], dtype=np.float32)
-        colors = [self.color(scores) for scores in embeddings @ self.color_vectors.T]
+        color_scores = embeddings @ self.color_vectors.T
+        upholstery_scores = embeddings @ self.upholstery_colors.T
+        colors = [self.color(scores) for scores in color_scores]
+        palettes = [
+            self.confirmed_palette(general, upholstery)
+            for general, upholstery in zip(color_scores, upholstery_scores, strict=True)
+        ]
         shapes = embeddings @ self.shape_directions.T
         tubular = self.tubular_frames(embeddings)
         slim_bases = embeddings @ self.slim_base_direction >= SHAPE_MARGIN
@@ -75,16 +88,21 @@ class StyleRanker:
                 score += COLOR_WEIGHT
                 reasons.append(f"Similar {colors[0]} color")
 
-            if tubular[0] and tubular[index]:
+            tubular_match = tubular[0] and tubular[index]
+            # Slim legs are common across chairs. This cue distinguishes sofa silhouettes better.
+            slim_base_match = category == ProductCategory.SOFA and slim_bases[0] and slim_bases[index]
+            if tubular_match:
                 score += FRAME_WEIGHT
                 reasons.append("Exposed tubular frame")
-            # Slim legs are common across chairs. This cue distinguishes sofa silhouettes better.
-            elif category == ProductCategory.SOFA and slim_bases[0] and slim_bases[index]:
+            elif slim_base_match:
                 score += SLIM_BASE_WEIGHT
                 reasons.append("Slim exposed base")
             elif (shape := self.shared_shape(shapes[0], shapes[index])) is not None:
                 score += SHAPE_WEIGHT
                 reasons.append(shape)
+
+            if palettes[0] is not None and palettes[index] is not None and palettes[0] != palettes[index]:
+                score -= FRAME_PALETTE_MISMATCH_WEIGHT if tubular_match or slim_base_match else PALETTE_MISMATCH_WEIGHT
 
             ranked.append((score, {**match, "style_reasons": reasons} if reasons else match))
 
@@ -98,6 +116,21 @@ class StyleRanker:
         general = self.color(self.color_vectors @ embedding)
         upholstery = self.color(self.upholstery_colors @ embedding, UPHOLSTERY_COLORS)
         return general if general == upholstery else None
+
+    @classmethod
+    def confirmed_palette(cls, general: np.ndarray, upholstery: np.ndarray) -> str | None:
+        palette = cls.palette(general, COLORS)
+        return palette if palette == cls.palette(upholstery, UPHOLSTERY_COLORS) else None
+
+    @staticmethod
+    def palette(scores: np.ndarray, labels: tuple[str, ...]) -> str | None:
+        best = int(scores.argmax())
+        for palette, colors in COLOR_PALETTES.items():
+            if labels[best] in colors:
+                outside = max(score for score, color in zip(scores, labels, strict=True) if color not in colors)
+                if scores[best] - outside >= PALETTE_MARGIN:
+                    return palette
+        return None
 
     @staticmethod
     def color(scores: np.ndarray, labels: tuple[str, ...] = COLORS) -> str | None:
