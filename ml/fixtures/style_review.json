@@ -1,0 +1,194 @@
+[
+  {
+    "image": "chair_final/321599549579_0.JPG",
+    "target": "chair",
+    "cues": [
+      "black upholstery",
+      "straight, slim dining-chair silhouette"
+    ]
+  },
+  {
+    "image": "chair_final/331390766533_0.JPG",
+    "target": "chair",
+    "cues": [
+      "dark gray upholstery",
+      "button-tufted back"
+    ]
+  },
+  {
+    "image": "chair_final/281508007187_0.JPG",
+    "target": "chair",
+    "cues": [
+      "black frame",
+      "tall slatted back"
+    ]
+  },
+  {
+    "image": "chair_final/261675480272_0.JPG",
+    "target": "chair",
+    "cues": [
+      "brown wood",
+      "tall spindle back"
+    ]
+  },
+  {
+    "image": "chair_final/281507096537_0.JPG",
+    "target": "chair",
+    "cues": [
+      "brown woven seat and back",
+      "thin dark exposed frame"
+    ]
+  },
+  {
+    "image": "chair_final/360910555315_0.JPG",
+    "target": "chair",
+    "cues": [
+      "blue sling seat",
+      "exposed wood frame"
+    ]
+  },
+  {
+    "image": "chair_final/380996527622_0.JPG",
+    "target": "sofa",
+    "cues": [
+      "pale green patterned upholstery",
+      "visible dark legs"
+    ]
+  },
+  {
+    "image": "chair_final/281201366000_0.JPG",
+    "target": "sofa",
+    "cues": [
+      "cream upholstery",
+      "thick padded arms"
+    ]
+  },
+  {
+    "image": "chair_final/331274788954_0.JPG",
+    "target": "sofa",
+    "cues": [
+      "warm brown upholstery",
+      "button-tufted back"
+    ]
+  },
+  {
+    "image": "chair_final/271685407868_0.JPG",
+    "target": "sofa",
+    "cues": [
+      "pale floral upholstery",
+      "rolled padded arms"
+    ]
+  },
+  {
+    "image": "chair_final/321593898055_0.JPG",
+    "target": "sofa",
+    "cues": [
+      "bright red upholstery",
+      "rounded wraparound back and arms"
+    ]
+  },
+  {
+    "image": "chair_final/371195267605_0.JPG",
+    "target": "sofa",
+    "cues": [
+      "gray upholstery",
+      "thin exposed wire base"
+    ]
+  },
+  {
+    "image": "sofa_final/311413490232_0.JPG",
+    "target": "sofa",
+    "cues": [
+      "black upholstery",
+      "L-shaped sectional"
+    ]
+  },
+  {
+    "image": "sofa_final/221844584766_0.JPG",
+    "target": "sofa",
+    "cues": [
+      "warm brown leather-like upholstery",
+      "thick padded arms"
+    ]
+  },
+  {
+    "image": "sofa_final/281760578426_0.JPG",
+    "target": "sofa",
+    "cues": [
+      "muted green upholstery",
+      "chaise sectional"
+    ]
+  },
+  {
+    "image": "sofa_final/231395855930_0.JPG",
+    "target": "sofa",
+    "cues": [
+      "gray upholstery",
+      "chaise sectional"
+    ]
+  },
+  {
+    "image": "sofa_final/271943956192_0.JPG",
+    "target": "sofa",
+    "cues": [
+      "cream upholstery",
+      "curved, channel-tufted back"
+    ]
+  },
+  {
+    "image": "sofa_final/221669820960_0.JPG",
+    "target": "sofa",
+    "cues": [
+      "tan upholstery",
+      "button-tufted back"
+    ]
+  },
+  {
+    "image": "sofa_final/231639964030_0.JPG",
+    "target": "chair",
+    "cues": [
+      "dark brown upholstery",
+      "button tufting with rolled arms"
+    ]
+  },
+  {
+    "image": "sofa_final/321796741823_0.JPG",
+    "target": "chair",
+    "cues": [
+      "brown patterned upholstery",
+      "armless profile"
+    ]
+  },
+  {
+    "image": "sofa_final/301703806926_0.JPG",
+    "target": "chair",
+    "cues": [
+      "dark red upholstery",
+      "thick, loose cushions"
+    ]
+  },
+  {
+    "image": "sofa_final/331619799895_0.JPG",
+    "target": "chair",
+    "cues": [
+      "brown upholstery",
+      "armless profile with button tufting"
+    ]
+  },
+  {
+    "image": "sofa_final/311413565639_0.JPG",
+    "target": "chair",
+    "cues": [
+      "cream upholstery",
+      "curved low-back profile"
+    ]
+  },
+  {
+    "image": "sofa_final/351468880700_0.JPG",
+    "target": "chair",
+    "cues": [
+      "black upholstery",
+      "button tufting with rolled arms"
+    ]
+  }
+]

@@ -82,6 +82,16 @@ To review misses with the images side by side, start `jupyter lab` and open [the
 
 The default output folders are `results/clip-vit-b32/` for chairs and `results/clip-vit-b32-sofa/` for sofas. Each contains `metrics.json`, `sample.csv`, and `failures.json`. The failures include each top-1 miss, its top retrieved images, and the rank of its first correct match.
 
+## Review style matches and shopping phrases
+
+The [style review set](ml/fixtures/style_review.json) uses 24 distinct products from the Stanford Online Products test split. Six photos cover each of chair-to-chair, chair-to-sofa, sofa-to-sofa, and sofa-to-chair search. Each case lists two visual cues to check. The photos are loaded from the extracted dataset and are outside the demo catalog.
+
+With the demo running and the Python environment set up, run `python -m ml.evaluate_style`. Open `results/style-review/review.html` to see each reference, the first three results under both rankings, and the shopping phrase. The same folder contains `results.json` with the returned IDs and style cues. Pass `--output` to keep an earlier run for comparison.
+
+Count a result as a close match when it shares both listed cues, and as partial when it shares one. Track how often the first result and any of the first three results are close. Review phrases for the target category, recognizable cues, and details that the photo cannot support, such as a specific material or mechanism. Judge cross-category results on the shared style cues.
+
+In the first run against the 44-photo demo, all 24 searches respected the selected category. Both rankings put the bright red rounded settee first for the bright red wraparound chair, but the shopping phrase omitted the color. Both also missed the thin wire base when retrieving sofas for the gray wire-frame chair. For a gray chaise sectional, both rankings found the right silhouette in beige, and the suggested phrase also said beige. These cases give future changes to frame, color, and phrase recognition specific failures to check.
+
 ## Build and search the catalogue
 
 Start PostgreSQL with pgvector and set the connection URL in the project environment.
