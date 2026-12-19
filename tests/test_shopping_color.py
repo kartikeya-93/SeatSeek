@@ -23,6 +23,7 @@ class ShoppingColorTest(unittest.TestCase):
         for phrase, color in (
             ("olive green upholstered armchair", "green"),
             ("cognac leather sofa", "brown"),
+            ("dark brown button-tufted sofa", "brown"),
             ("rust upholstered armchair", "brown"),
             ("wooden dining chair", "brown"),
             ("cream upholstered armchair", None),

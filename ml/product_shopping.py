@@ -39,10 +39,20 @@ CHAIR_STYLES = {
 }
 
 
+ARMLESS_SOFA = "black armless sofa with a straight back"
+ARMLESS_SOFA_CONTRASTS = (
+    ("an armless upholstered sofa", "an upholstered sofa with raised arms at both ends"),
+    ("an armless bench-style sofa with a straight back", "a sofa with arms and a straight back"),
+)
+ARMLESS_SOFA_MARGIN = 0.008
+
+
 SOFA_STYLES = {
     "brown leather two seater sofa": ("with sloping arms", "with tapered wooden legs", "with sloping arms and tapered wooden legs"),
     "cognac leather three seater sofa": ("with wide square arms", "with short wooden legs", "with wide square arms and short wooden legs"),
     "black leather three seater sofa": ("with padded square arms", "with a high back", "with loose back cushions"),
+    ARMLESS_SOFA: (),
+    "dark brown button-tufted sectional sofa": ("with an L-shaped layout",),
     "beige L-shaped sectional sofa": ("with a chaise and loose cushions", "with wide upholstered arms"),
     "grey fabric corner sofa": ("with a chaise lounge", "with loose back cushions"),
     "cream boucle sofa": ("with a curved back", "with rounded arms"),
@@ -81,6 +91,7 @@ SHARED_STYLES = (
 STYLE_TRANSFER_MARGIN = 0.025
 COLOR_FAMILIES = {
     "olive green": {"green"},
+    "dark brown": {"brown"},
     "cream": {"white", "beige"},
     "cognac": {"brown", "orange"},
     "rust": {"brown", "orange", "red"},
@@ -144,10 +155,15 @@ class ProductShopping:
             for category, noun in STYLE_NOUNS.items()
         }
         self.tubular_shared_styles = np.array(["tubular frame" in style for style in SHARED_STYLES])
+        self.armless_sofa_index = self.phrases[ProductCategory.SOFA].index(ARMLESS_SOFA)
+        armless = encode([f"a product photo of {phrase}" for pair in ARMLESS_SOFA_CONTRASTS for phrase in pair])
+        self.armless_sofa_directions = armless[::2] - armless[1::2]
         self.style_ranker = StyleRanker(encode)
 
     def phrase(self, image_embedding: np.ndarray, category: ProductCategory) -> str:
         scores = self.embeddings[category] @ image_embedding
+        if category == ProductCategory.SOFA and (self.armless_sofa_directions @ image_embedding).min() < ARMLESS_SOFA_MARGIN:
+            scores[self.armless_sofa_index] = -np.inf
         tubular = self.style_ranker.tubular_frames(image_embedding[None, :])[0]
         if not tubular:
             scores[self.tubular_phrases[category]] = -np.inf

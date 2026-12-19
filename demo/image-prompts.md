@@ -1,6 +1,6 @@
 # Demo catalogue image prompts
 
-The built-in ImageGen tool generated the demo catalogue photos and the sofa sample photo.
+The built-in ImageGen tool generated the photos documented here.
 
 ## oak-dining.jpg
 
@@ -37,3 +37,15 @@ The built-in ImageGen tool generated the demo catalogue photos and the sofa samp
 ## frontend/public/sample-sofa.jpg
 
 > Use case: product-mockup. SeatSeek sample query photo, separate from the searchable catalog. Photorealistic square lifestyle photograph of an entire original chestnut brown leather two-seat sofa with two seat cushions, slim sloping arms, and tapered wood legs, front view slightly angled on a pale plaster wall and light oak floor. The sofa is centered and dominant, softly lit by a nearby window. Keep the room quiet with no other furniture, people, text, watermarks, or logos.
+
+## sofas/black-armless-sofa.jpg
+
+> Use case: product-mockup. Asset: SeatSeek demo catalog photo. One original straight armless three-seat sofa in matte charcoal-black woven upholstery. A single long straight bench cushion, a low straight rectangular back with subtle horizontal seam, and four thin black legs. Both ends are completely open, no arms, side bolsters or wraparound back. Soft neutral grey palette around the black fabric. Photorealistic original furniture catalog photography, square image, front three-quarter view, full piece and all feet centered and fully visible with breathing room. Realistic material texture, softly diffused daylight, floor contact shadows. No props, people, text, logos, watermarks, frames or collage.
+
+## sofas/dark-brown-tufted-sectional.jpg
+
+> Use case: product-mockup. Asset: SeatSeek demo catalog photo. One original L-shaped sectional sofa with a right-hand chaise clearly projecting forward, deep espresso-brown upholstery, diamond button-tufted upholstered back across the entire sectional, thick seat cushions and gently rolled arms at the outer ends. Use realistic subtle leather-like grain. A warm pale grey studio backdrop makes the dark brown contours visible. Photorealistic original furniture catalog photography, square image, front three-quarter view, full piece and all feet centered and fully visible with breathing room. Realistic material texture, softly diffused daylight, floor contact shadows. No props, people, text, logos, watermarks, frames or collage.
+
+## chairs/red-button-tufted-armchair.jpg
+
+> Use case: product-mockup. Asset: SeatSeek demo catalog photo. One original deep brick-red upholstered armchair with an unmistakable diamond button-tufted back, simple low upholstered side arms, one plain thick seat cushion and short tapered dark wood legs. A colorfast saturated deep red, with tactile woven upholstery. Neutral pale warm-grey studio backdrop. Photorealistic original furniture catalog photography, square image, front three-quarter view, full piece and all feet centered and fully visible with breathing room. Realistic material texture, softly diffused daylight, floor contact shadows. No props, people, text, logos, watermarks, frames or collage.

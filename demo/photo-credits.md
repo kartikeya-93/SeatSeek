@@ -1,6 +1,8 @@
 # Demo photo credits
 
-The eight original catalogue photos were created with ImageGen. The photos below were sourced from Wikimedia Commons and resized for the demo. Some were converted to JPEG. The listed license applies to each photo.
+Eleven original catalogue photos were created with ImageGen. [Generation prompts](image-prompts.md)
+
+The photos below were sourced from Wikimedia Commons and resized for the demo. Some were converted to JPEG. The listed license applies to each photo.
 
 | Catalog photo | Source | Photographer or credited creator | License |
 | --- | --- | --- | --- |

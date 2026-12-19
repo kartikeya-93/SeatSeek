@@ -32,7 +32,7 @@ Open `http://127.0.0.1:8080` for the app and `http://127.0.0.1:8080/api/docs` fo
 
 ## Run the demo catalog
 
-The [demo catalogue](demo/catalogue.csv) contains 22 chairs and 22 sofas. It includes the original generated photos and openly licensed photos of chairs and sofas from Wikimedia Commons. The demo uses its own database under the `seatseek-demo` Compose project. Pick **Chairs** or **Sofas**, then upload an image or use the sample photo for that category. [Photo credits and licenses](demo/photo-credits.md)
+The [demo catalogue](demo/catalogue.csv) contains 23 chairs and 24 sofas. It includes original generated photos and openly licensed photos of chairs and sofas from Wikimedia Commons. The demo uses its own database under the `seatseek-demo` Compose project. Pick **Chairs** or **Sofas**, then upload an image or use the sample photo for that category. [Photo credits and licenses](demo/photo-credits.md)
 
 ```sh
 sh scripts/start-demo.sh
@@ -101,6 +101,10 @@ python -m ml.evaluate_style --manifest ml/fixtures/style_holdout.json --output r
 ```
 
 The initial holdout run surfaced gaps for a straight black armless sofa, a dark brown tufted sectional, and a red button-tufted chair. The black armless sofa received a high-back leather suggestion, and the red sofa reference transferred its color to the chair phrase but lost its button tufting.
+
+After adding those three styles to the catalog, the black armless sofa and red button-tufted armchair ranked first for their reference photos. The dark brown button-tufted sectional ranked third for its reference. These are targeted checks on the cases that motivated the catalog additions. Some other references still ranked an item with the right color and a different shape.
+
+The black sofa and brown sectional also received shape-specific shopping phrases. The red armchair phrase still omitted button tufting. The shopping phrases on the original 24-photo set stayed the same in this run.
 
 ## Build and search the catalogue
 
