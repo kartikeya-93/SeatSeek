@@ -94,6 +94,14 @@ Count a result as a close match when it shares both listed cues, and as partial 
 
 In the first run against the 44-photo demo, all 24 searches respected the selected category. Both rankings put the bright red rounded settee first for the bright red wraparound chair, but the shopping phrase omitted the color. Both also missed the thin wire base when retrieving sofas for the gray wire-frame chair. For a gray chaise sectional, both rankings found the right silhouette in beige, and the suggested phrase also said beige. These cases give future changes to frame, color, and phrase recognition specific failures to check.
 
+The [holdout set](ml/fixtures/style_holdout.json) uses 16 different products, four per search direction. It checks the current app on photos outside the 24-case review. Run it against the demo catalog with:
+
+```sh
+python -m ml.evaluate_style --manifest ml/fixtures/style_holdout.json --output results/style-review-holdout
+```
+
+The initial holdout run surfaced gaps for a straight black armless sofa, a dark brown tufted sectional, and a red button-tufted chair. The black armless sofa received a high-back leather suggestion, and the red sofa reference transferred its color to the chair phrase but lost its button tufting.
+
 ## Build and search the catalogue
 
 Start PostgreSQL with pgvector and set the connection URL in the project environment.

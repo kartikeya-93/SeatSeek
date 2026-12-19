@@ -1,0 +1,130 @@
+[
+  {
+    "image": "chair_final/361131325080_0.JPG",
+    "target": "chair",
+    "cues": [
+      "black seat and back",
+      "curved exposed wood arms"
+    ]
+  },
+  {
+    "image": "chair_final/310836466655_0.JPG",
+    "target": "chair",
+    "cues": [
+      "black upholstery",
+      "armless office chair with a wheeled base"
+    ]
+  },
+  {
+    "image": "chair_final/291302451805_0.JPG",
+    "target": "chair",
+    "cues": [
+      "blue sling seat and back",
+      "crossed wooden folding frame"
+    ]
+  },
+  {
+    "image": "chair_final/281060991847_0.JPG",
+    "target": "chair",
+    "cues": [
+      "dark brown upholstery",
+      "tall armless dining-chair profile"
+    ]
+  },
+  {
+    "image": "chair_final/301409303236_0.JPG",
+    "target": "sofa",
+    "cues": [
+      "dark brown leather-like upholstery",
+      "button tufting with rolled arms"
+    ]
+  },
+  {
+    "image": "chair_final/291299641085_0.JPG",
+    "target": "sofa",
+    "cues": [
+      "muted sage green",
+      "rounded woven frame"
+    ]
+  },
+  {
+    "image": "chair_final/381060614795_0.JPG",
+    "target": "sofa",
+    "cues": [
+      "red striped upholstery",
+      "high wingback silhouette"
+    ]
+  },
+  {
+    "image": "chair_final/390984584194_0.JPG",
+    "target": "sofa",
+    "cues": [
+      "black upholstery",
+      "square arms with visible wood legs"
+    ]
+  },
+  {
+    "image": "sofa_final/221759611866_0.JPG",
+    "target": "sofa",
+    "cues": [
+      "black upholstery",
+      "straight armless silhouette"
+    ]
+  },
+  {
+    "image": "sofa_final/301558928129_0.JPG",
+    "target": "sofa",
+    "cues": [
+      "slate-gray upholstery",
+      "rolled arms with nailhead trim"
+    ]
+  },
+  {
+    "image": "sofa_final/271636513562_0.JPG",
+    "target": "sofa",
+    "cues": [
+      "dark brown upholstery",
+      "button-tufted L-shaped sectional"
+    ]
+  },
+  {
+    "image": "sofa_final/391216103294_0.JPG",
+    "target": "sofa",
+    "cues": [
+      "cream upholstery",
+      "low, straight silhouette with thin legs"
+    ]
+  },
+  {
+    "image": "sofa_final/291461518102_0.JPG",
+    "target": "chair",
+    "cues": [
+      "gray upholstery",
+      "low rectangular profile"
+    ]
+  },
+  {
+    "image": "sofa_final/311413547415_0.JPG",
+    "target": "chair",
+    "cues": [
+      "black upholstery",
+      "button tufting with rolled arms"
+    ]
+  },
+  {
+    "image": "sofa_final/221832346121_0.JPG",
+    "target": "chair",
+    "cues": [
+      "light floral upholstery",
+      "square upholstered arms"
+    ]
+  },
+  {
+    "image": "sofa_final/301621326249_0.JPG",
+    "target": "chair",
+    "cues": [
+      "red upholstery",
+      "diamond button tufting"
+    ]
+  }
+]
