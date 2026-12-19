@@ -2,7 +2,7 @@
 
 Use a photo of a chair you like to find a sofa in the same style, or start with a sofa and look for a chair. SeatSeek reuses the same crop and turns visible details into an editable shopping phrase.
 
-![20-second illustrated walkthrough showing a chair photo, matching chairs, sofa matches from the same photo, and the Google Shopping and Amazon actions.](demo/style-walkthrough.gif)
+![20-second SeatSeek walkthrough showing a chair photo crop, sofa matches from the same photo, and Shop this match filling an editable phrase for Google Shopping or Amazon.](demo/style-walkthrough.gif)
 
 [Try SeatSeek in Codespaces](#try-seatseek-in-github-codespaces) · [Open the example search on Google Shopping](https://www.google.com/shopping?q=olive+green+upholstered+sofa+with+a+rounded+back&gl=in&hl=en)
 
