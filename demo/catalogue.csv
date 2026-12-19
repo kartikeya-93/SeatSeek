@@ -1,45 +1,45 @@
-product_id,path,category
-1,chairs/oak-dining.jpg,chair
-2,chairs/olive-swivel.jpg,chair
-3,chairs/saddle-sling.jpg,chair
-4,chairs/walnut-lounge.jpg,chair
-5,chairs/cream-reading.jpg,chair
-6,sofas/cognac-leather.jpg,sofa
-7,sofas/oatmeal-sectional.jpg,sofa
-8,sofas/olive-velvet.jpg,sofa
-9,chairs/orange-shell-swivel.jpg,chair
-10,chairs/blue-ergonomic-office.jpg,chair
-11,chairs/black-bungee-office.jpg,chair
-12,chairs/cane-back-office.jpg,chair
-13,chairs/black-executive-office.jpg,chair
-14,chairs/tufted-leather-swivel.jpg,chair
-15,chairs/grey-upholstered-dining.jpg,chair
-16,chairs/bentwood-cane-chair.jpg,chair
-17,chairs/painted-childrens-rocker.jpg,chair
-18,chairs/high-back-cane-rocker.jpg,chair
-19,chairs/bamboo-lounge-chair.jpg,chair
-20,chairs/black-rush-seat-armchair.jpg,chair
-21,chairs/carved-red-armchair.jpg,chair
-22,chairs/blue-padded-wooden-chair.jpg,chair
-23,chairs/antique-carved-wooden-chair.jpg,chair
-24,chairs/green-folding-sling-chair.jpg,chair
-25,chairs/metal-frame-folding-chair.jpg,chair
-26,sofas/beige-three-seat-recliner.jpg,sofa
-27,sofas/grey-modular-sectional.jpg,sofa
-28,sofas/green-leather-sectional.jpg,sofa
-29,sofas/brown-leather-reclining-loveseat.jpg,sofa
-30,sofas/antique-black-leather-sofa.jpg,sofa
-31,sofas/tan-tufted-chesterfield.jpg,sofa
-32,sofas/red-tufted-chesterfield.jpg,sofa
-33,sofas/red-curved-sofa.jpg,sofa
-34,sofas/red-rounded-settee.jpg,sofa
-35,sofas/blue-carved-frame-sofa.jpg,sofa
-36,sofas/blue-fabric-sleeper-sofa.jpg,sofa
-37,sofas/olive-modern-platform-sofa.jpg,sofa
-38,sofas/mid-century-cream-sofa.jpg,sofa
-39,sofas/white-sculptural-sofa.jpg,sofa
-40,sofas/brown-fabric-three-seater.jpg,sofa
-41,sofas/wood-framed-sofa-with-cane-sides.jpg,sofa
-42,sofas/tan-cushioned-leather-sofa.jpg,sofa
-43,sofas/cognac-wood-frame-sofa.jpg,sofa
-44,sofas/green-patterned-sofa.jpg,sofa
+product_id,path,category,title
+1,chairs/oak-dining.jpg,chair,Oak spindle-back dining chair
+2,chairs/olive-swivel.jpg,chair,Olive barrel swivel chair
+3,chairs/saddle-sling.jpg,chair,Cognac sling chair with an exposed frame
+4,chairs/walnut-lounge.jpg,chair,Rust upholstered lounge chair
+5,chairs/cream-reading.jpg,chair,Cream rounded reading chair
+6,sofas/cognac-leather.jpg,sofa,Cognac three-seat sofa
+7,sofas/oatmeal-sectional.jpg,sofa,Oatmeal chaise sectional
+8,sofas/olive-velvet.jpg,sofa,Olive channel-tufted loveseat
+9,chairs/orange-shell-swivel.jpg,chair,Orange shell swivel chair
+10,chairs/blue-ergonomic-office.jpg,chair,Blue ergonomic office chair
+11,chairs/black-bungee-office.jpg,chair,Black corded office chair
+12,chairs/cane-back-office.jpg,chair,Cane-back swivel office chair
+13,chairs/black-executive-office.jpg,chair,Black high-back executive chair
+14,chairs/tufted-leather-swivel.jpg,chair,Black tufted swivel chair
+15,chairs/grey-upholstered-dining.jpg,chair,Gray upholstered dining chair
+16,chairs/bentwood-cane-chair.jpg,chair,Bentwood cane-seat chair
+17,chairs/painted-childrens-rocker.jpg,chair,Red and yellow rocking chair
+18,chairs/high-back-cane-rocker.jpg,chair,Tall cane-back rocking chair
+19,chairs/bamboo-lounge-chair.jpg,chair,Bamboo lounge chair
+20,chairs/black-rush-seat-armchair.jpg,chair,Black spindle-back armchair
+21,chairs/carved-red-armchair.jpg,chair,Carved armchair with red upholstery
+22,chairs/blue-padded-wooden-chair.jpg,chair,Blue upholstered wood-frame chair
+23,chairs/antique-carved-wooden-chair.jpg,chair,Antique carved wood chair
+24,chairs/green-folding-sling-chair.jpg,chair,Green folding sling chair
+25,chairs/metal-frame-folding-chair.jpg,chair,Metal-frame folding chair
+26,sofas/beige-three-seat-recliner.jpg,sofa,Beige three-seat recliner sofa
+27,sofas/grey-modular-sectional.jpg,sofa,Gray modular sectional
+28,sofas/green-leather-sectional.jpg,sofa,Green low-profile sectional
+29,sofas/brown-leather-reclining-loveseat.jpg,sofa,Dark brown reclining loveseat
+30,sofas/antique-black-leather-sofa.jpg,sofa,Black rolled-arm sofa
+31,sofas/tan-tufted-chesterfield.jpg,sofa,Tan Chesterfield sofa
+32,sofas/red-tufted-chesterfield.jpg,sofa,Red Chesterfield sofa
+33,sofas/red-curved-sofa.jpg,sofa,Red curved sofa
+34,sofas/red-rounded-settee.jpg,sofa,Red wraparound settee
+35,sofas/blue-carved-frame-sofa.jpg,sofa,Blue carved-frame sofa
+36,sofas/blue-fabric-sleeper-sofa.jpg,sofa,Blue fabric sleeper sofa
+37,sofas/olive-modern-platform-sofa.jpg,sofa,Olive sofa with a wire base
+38,sofas/mid-century-cream-sofa.jpg,sofa,Cream mid-century settee
+39,sofas/white-sculptural-sofa.jpg,sofa,White sculptural sofa
+40,sofas/brown-fabric-three-seater.jpg,sofa,Brown fabric three-seat sofa
+41,sofas/wood-framed-sofa-with-cane-sides.jpg,sofa,Wood-framed sofa with cane sides
+42,sofas/tan-cushioned-leather-sofa.jpg,sofa,Taupe cushioned sofa
+43,sofas/cognac-wood-frame-sofa.jpg,sofa,Cognac high-back wood-frame sofa
+44,sofas/green-patterned-sofa.jpg,sofa,Green patterned sofa

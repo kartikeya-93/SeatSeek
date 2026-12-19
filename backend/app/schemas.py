@@ -13,6 +13,7 @@ class SearchMatch(BaseModel):
     product_id: int
     image_url: str
     similarity: float
+    title: str | None = None
     style_reasons: list[str] = Field(default_factory=list)
 
 

@@ -4,12 +4,13 @@ import numpy as np
 
 from ml.clip_embedder import MODEL_CACHE, MODEL_ID, MODEL_REVISION
 from ml.product_categories import ProductCategory
-from ml.style_ranking import StyleRanker
+from ml.style_ranking import COLORS, StyleRanker
 
 
 CHAIR_STYLES = {
     "white plastic chair": ("with a molded seat", "with wooden legs"),
     "white upholstered accent chair": ("with a rounded back", "with tapered wooden legs"),
+    "upholstered dining chair": ("with a slim straight back", "with a button-tufted back"),
     "cream boucle armchair": ("with a rounded back and wooden legs", "with a barrel back"),
     "beige fabric lounge chair": ("with wooden armrests", "with a reclined back"),
     "grey fabric armchair": ("with wide padded arms", "with tapered wooden legs"),
@@ -18,6 +19,8 @@ CHAIR_STYLES = {
     "olive green upholstered armchair with padded arms and a rounded back": (),
     "olive green swivel chair": ("with a rounded back", "with a round swivel base"),
     "blue velvet accent chair": ("with channel tufting", "with tapered legs"),
+    "upholstered accent chair with loose cushions": (),
+    "folding sling chair with a wooden frame": (),
     "brown leather lounge chair": ("with a low-profile wooden frame", "with wooden armrests and tapered legs", "with a black metal frame"),
     "brown leather sling chair": ("with a tubular frame", "with a black steel frame"),
     "rust upholstered armchair with an exposed tubular frame": (),
@@ -70,10 +73,32 @@ SHARED_STYLES = (
     "brown leather {product} with an open frame",
     "brown leather {product} with tapered wooden legs and sloping arms",
     "black leather {product} with padded square arms",
+    "red upholstered {product} with a rounded wraparound back",
+    "red upholstered {product} with loose cushions",
     "rust upholstered {product} with open arms",
     "rust upholstered {product} with an exposed tubular frame",
 )
 STYLE_TRANSFER_MARGIN = 0.025
+COLOR_FAMILIES = {
+    "olive green": {"green"},
+    "cream": {"white", "beige"},
+    "cognac": {"brown", "orange"},
+    "rust": {"brown", "orange", "red"},
+}
+
+
+def apply_reference_color(phrase: str, color: str | None) -> str:
+    if color is None:
+        return phrase
+    for prefix, colors in COLOR_FAMILIES.items():
+        if phrase.startswith(f"{prefix} "):
+            return phrase if color in colors else f"{color} {phrase[len(prefix) + 1:]}"
+    first_word, _, details = phrase.partition(" ")
+    if first_word in COLORS:
+        return f"{color} {details}"
+    if color == "brown" and first_word in {"wooden", "oak", "walnut", "rattan"}:
+        return phrase
+    return f"{color} {phrase}"
 
 
 class ProductShopping:
@@ -145,7 +170,8 @@ class ProductShopping:
         source_scores = style_scores[source_category]
         style_index = int(source_scores.argmax())
         score_gap = source_scores[style_index] - scores[best_phrase]
+        phrase = self.phrases[category][best_phrase]
         if source_category != category and score_gap >= STYLE_TRANSFER_MARGIN:
-            return SHARED_STYLES[style_index].format(product=product)
+            phrase = SHARED_STYLES[style_index].format(product=product)
 
-        return self.phrases[category][best_phrase]
+        return apply_reference_color(phrase, self.style_ranker.confirmed_color(image_embedding))

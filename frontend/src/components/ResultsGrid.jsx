@@ -46,6 +46,7 @@ function ResultCard({ match, title, showScore, styleReasons }) {
   const [vote, setVote] = useState(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const name = match.title || `${title} ${match.product_id}`;
 
   async function voteForResult(isGood) {
     setPending(true);
@@ -68,7 +69,7 @@ function ResultCard({ match, title, showScore, styleReasons }) {
         ) : (
           <img
             src={catalogueImage(match.image_url)}
-            alt={`Catalogue photo of ${title.toLowerCase()} ${match.product_id}`}
+            alt={name}
             loading="lazy"
             onError={() => setImageUnavailable(true)}
           />
@@ -76,11 +77,11 @@ function ResultCard({ match, title, showScore, styleReasons }) {
       </div>
       <div className="result-details">
         <div className="result-caption">
-          <h3>{title} {match.product_id}</h3>
+          <h3>{name}</h3>
           {showScore && <span className="score" title="Cosine similarity">{match.similarity.toFixed(3)}</span>}
         </div>
         {!!styleReasons?.length && <p className="style-reasons">{styleReasons.join(' · ')}</p>}
-        <div className="feedback-buttons" role="group" aria-label={`Feedback for result ${match.id}`}>
+        <div className="feedback-buttons" role="group" aria-label={`Feedback for ${name}`}>
           <button type="button" aria-pressed={vote === true} disabled={pending || vote !== null} onClick={() => voteForResult(true)}>
             {vote === true ? <Check size={15} aria-hidden="true" /> : <ThumbsUp size={15} aria-hidden="true" />}
             Good match
@@ -97,7 +98,7 @@ function ResultCard({ match, title, showScore, styleReasons }) {
   );
 }
 
-export default function ResultsGrid({ matches, shoppingQuery, styleRanked, category, otherCategory, onSearchOther, searching, error, headingRef }) {
+export default function ResultsGrid({ matches, shoppingQuery, styleRanked, category, otherCategory, onSearchOther, searching, searchingOther, error, headingRef }) {
   const rankingLabel = styleRanked ? 'Ranked by shared style and visual similarity' : 'Ranked by visual similarity';
   const hasDetailedMatch = matches.slice(0, 3).some(match => match.style_reasons?.length >= 2);
   return (
@@ -110,8 +111,8 @@ export default function ResultsGrid({ matches, shoppingQuery, styleRanked, categ
         <div className="results-actions">
           {!!matches.length && <span className="result-count">{matches.length} {matches.length === 1 ? 'result' : 'results'}</span>}
           <button className="button button-secondary" type="button" onClick={onSearchOther} disabled={searching}>
-            {searching ? `Finding ${otherCategory}…` : `Find ${otherCategory} in this style`}
-            {searching ? <LoaderCircle className="spinner" size={17} aria-hidden="true" /> : <ArrowRight size={17} aria-hidden="true" />}
+            {searchingOther ? `Finding ${otherCategory}…` : `Find ${otherCategory} in this style`}
+            {searchingOther ? <LoaderCircle className="spinner" size={17} aria-hidden="true" /> : <ArrowRight size={17} aria-hidden="true" />}
           </button>
         </div>
       </div>

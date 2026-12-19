@@ -13,7 +13,7 @@ from starlette.requests import Request
 
 from backend.app.db import database
 from backend.app.routes import feedback, search
-from db.catalogue import ensure_category_column
+from db.catalogue import ensure_catalogue_columns
 from ml.clip_embedder import ClipEmbedder
 from ml.evaluate import DEFAULT_DATASET
 from ml.product_shopping import ProductShopping
@@ -29,7 +29,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         raise RuntimeError("Set SEATSEEK_DATABASE_URL before starting the API.")
 
     with psycopg.connect(database_url, connect_timeout=3) as connection:
-        ensure_category_column(connection)
+        ensure_catalogue_columns(connection)
 
     app.state.database_url = database_url
     app.state.dataset_root = Path(os.environ.get("SEATSEEK_DATASET_DIR", DEFAULT_DATASET)).resolve()

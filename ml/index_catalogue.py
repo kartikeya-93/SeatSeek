@@ -10,14 +10,14 @@ from pathlib import Path
 
 import psycopg
 
-from db.catalogue import ensure_category_column, find_neighbours, upsert_items
+from db.catalogue import ensure_catalogue_columns, find_neighbours, upsert_items
 from ml.clip_embedder import ClipEmbedder
 from ml.evaluate import DEFAULT_DATASET, DEFAULT_OUTPUT
 from ml.prepare_data import sample_test_chairs
 from ml.product_categories import ProductCategory
 
 
-def read_manifest(manifest: Path, dataset: Path) -> list[tuple[int, str, ProductCategory]]:
+def read_manifest(manifest: Path, dataset: Path) -> list[tuple[int, str, ProductCategory, str | None]]:
     dataset = dataset.resolve()
     entries = {}
     with manifest.open(newline="", encoding="utf-8-sig") as stream:
@@ -43,14 +43,18 @@ def read_manifest(manifest: Path, dataset: Path) -> list[tuple[int, str, Product
             except ValueError as error:
                 raise ValueError(f"Unsupported category {category_name!r} at {manifest}:{reader.line_num}.") from error
 
+            title = (line.get("title") or "").strip()
+            if len(title) > 120:
+                raise ValueError(f"Expected at most 120 characters for title at {manifest}:{reader.line_num}.")
+
             key = path.as_posix()
             if key in entries:
                 raise ValueError(f"Duplicate image path at {manifest}:{reader.line_num}: {key}")
-            entries[key] = (int(product), category)
+            entries[key] = (int(product), category, title or None)
 
     if not entries:
         raise ValueError(f"No catalogue images found in {manifest}.")
-    return [(product_id, path, category) for path, (product_id, category) in sorted(entries.items())]
+    return [(product_id, path, category, title) for path, (product_id, category, title) in sorted(entries.items())]
 
 
 def index_catalogue(
@@ -63,15 +67,15 @@ def index_catalogue(
         entries = read_manifest(manifest, dataset)
     else:
         images = sample_test_chairs(dataset, max_images=stanford_test_sample)
-        entries = [(image.product_id, image.path, ProductCategory.CHAIR) for image in sorted(images, key=lambda image: image.path)]
+        entries = [(image.product_id, image.path, ProductCategory.CHAIR, None) for image in sorted(images, key=lambda image: image.path)]
 
-    vectors = ClipEmbedder(device).encode([dataset / path for _, path, _ in entries], batch_size)
+    vectors = ClipEmbedder(device).encode([dataset / path for _, path, _, _ in entries], batch_size)
     rows_by_category = defaultdict(list)
-    for (product_id, path, category), vector in zip(entries, vectors, strict=True):
-        rows_by_category[category].append((product_id, path, vector))
+    for (product_id, path, category, title), vector in zip(entries, vectors, strict=True):
+        rows_by_category[category].append((product_id, path, title, vector))
 
     with psycopg.connect(dsn) as conn:
-        ensure_category_column(conn)
+        ensure_catalogue_columns(conn)
         for category, rows in rows_by_category.items():
             upsert_items(conn, rows, category=category)
     return len(entries)
@@ -116,7 +120,7 @@ def main() -> None:
                 raise ValueError("Result limit must be positive.")
             embedding = ClipEmbedder(args.device).encode([args.image])[0]
             with psycopg.connect(dsn) as conn:
-                ensure_category_column(conn)
+                ensure_catalogue_columns(conn)
                 print(json.dumps(find_neighbours(conn, embedding, args.limit, category=args.category), indent=2))
     except (OSError, ImportError, ValueError, psycopg.Error) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")

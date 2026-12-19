@@ -4,6 +4,8 @@ from collections.abc import Callable
 
 import numpy as np
 
+from ml.product_categories import ProductCategory
+
 
 COLORS = (
     "white", "beige", "grey", "black", "brown", "orange",
@@ -14,6 +16,7 @@ COLOR_PROMPTS = (
     "a photo of a {color} upholstered seat",
     "an interior photograph of a {color} chair or sofa",
 )
+UPHOLSTERY_COLORS = (*COLORS, "cream")
 SHAPES = (
     ("a rounded back", "a straight angular back"),
     ("rounded padded arms", "straight square arms"),
@@ -26,6 +29,10 @@ SHAPE_PROMPTS = (
 )
 FRAME_FEATURES = ("an exposed tubular frame", "a solid wooden frame", "a fully upholstered frame")
 FRAME_PROMPT = "a product photo of seating furniture with {feature}"
+SLIM_BASE_PROMPTS = (
+    ("an exposed thin metal wire base", "a covered base with short bulky feet"),
+    ("thin exposed metal legs", "a skirted or upholstered base"),
+)
 # CLIP similarities are ranking signals. Keep close scores from turning into stated traits.
 COLOR_MARGIN = 0.004
 SHAPE_MARGIN = 0.012
@@ -33,24 +40,32 @@ FRAME_MARGIN = 0.012
 COLOR_WEIGHT = 0.05
 SHAPE_WEIGHT = 0.01
 FRAME_WEIGHT = 0.025
+SLIM_BASE_WEIGHT = 0.035
 
 
 class StyleRanker:
     def __init__(self, encode: Callable[[list[str]], np.ndarray]):
         colors = encode([prompt.format(color=color) for color in COLORS for prompt in COLOR_PROMPTS])
         self.color_vectors = colors.reshape(len(COLORS), len(COLOR_PROMPTS), -1).mean(axis=1)
+        self.upholstery_colors = encode([
+            f"a product photo of upholstered seating with {color} upholstery"
+            for color in UPHOLSTERY_COLORS
+        ])
         shapes = encode([
             prompt.format(feature=feature)
             for pair in SHAPES for feature in pair for prompt in SHAPE_PROMPTS
         ]).reshape(len(SHAPES), 2, len(SHAPE_PROMPTS), -1).mean(axis=2)
         self.shape_directions = shapes[:, 0] - shapes[:, 1]
         self.frame_vectors = encode([FRAME_PROMPT.format(feature=feature) for feature in FRAME_FEATURES])
+        bases = encode([FRAME_PROMPT.format(feature=feature) for pair in SLIM_BASE_PROMPTS for feature in pair])
+        self.slim_base_direction = (bases[::2] - bases[1::2]).mean(axis=0)
 
-    def rank(self, reference: np.ndarray, matches: list[dict]) -> list[dict]:
+    def rank(self, reference: np.ndarray, matches: list[dict], *, category: ProductCategory) -> list[dict]:
         embeddings = np.asarray([reference, *(match["embedding"] for match in matches)], dtype=np.float32)
         colors = [self.color(scores) for scores in embeddings @ self.color_vectors.T]
         shapes = embeddings @ self.shape_directions.T
         tubular = self.tubular_frames(embeddings)
+        slim_bases = embeddings @ self.slim_base_direction >= SHAPE_MARGIN
 
         ranked = []
         for index, match in enumerate(matches, start=1):
@@ -60,11 +75,14 @@ class StyleRanker:
                 score += COLOR_WEIGHT
                 reasons.append(f"Similar {colors[0]} color")
 
-            shape = self.shared_shape(shapes[0], shapes[index])
             if tubular[0] and tubular[index]:
                 score += FRAME_WEIGHT
                 reasons.append("Exposed tubular frame")
-            elif shape is not None:
+            # Slim legs are common across chairs. This cue distinguishes sofa silhouettes better.
+            elif category == ProductCategory.SOFA and slim_bases[0] and slim_bases[index]:
+                score += SLIM_BASE_WEIGHT
+                reasons.append("Slim exposed base")
+            elif (shape := self.shared_shape(shapes[0], shapes[index])) is not None:
                 score += SHAPE_WEIGHT
                 reasons.append(shape)
 
@@ -76,11 +94,16 @@ class StyleRanker:
         scores = embeddings @ self.frame_vectors.T
         return scores[:, 0] - scores[:, 1:].max(axis=1) >= FRAME_MARGIN
 
+    def confirmed_color(self, embedding: np.ndarray) -> str | None:
+        general = self.color(self.color_vectors @ embedding)
+        upholstery = self.color(self.upholstery_colors @ embedding, UPHOLSTERY_COLORS)
+        return general if general == upholstery else None
+
     @staticmethod
-    def color(scores: np.ndarray) -> str | None:
+    def color(scores: np.ndarray, labels: tuple[str, ...] = COLORS) -> str | None:
         runner_up, best = np.argsort(scores)[-2:]
         if scores[best] - scores[runner_up] >= COLOR_MARGIN:
-            return COLORS[best]
+            return labels[best]
         return None
 
     @staticmethod

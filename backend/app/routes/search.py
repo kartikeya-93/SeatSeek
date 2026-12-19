@@ -83,7 +83,7 @@ def find_matches(
         )
 
     if ranker is not None:
-        matches = ranker.rank(embedding, matches)[:RESULT_LIMIT]
+        matches = ranker.rank(embedding, matches, category=category)[:RESULT_LIMIT]
 
     return [
         SearchMatch(

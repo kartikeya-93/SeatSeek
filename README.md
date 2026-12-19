@@ -40,6 +40,8 @@ sh scripts/start-demo.sh
 
 Open `http://127.0.0.1:8090` to try image search and feedback. SeatSeek gives extra weight to shared colors, shapes, and frame details. The first three matches can show the cues that contributed to their ranking. Use **Find sofas in this style** or **Find chairs in this style** to search the other category with the same crop. Edit the suggested phrase under **Shop for this style**. Both **Compare on Google Shopping** and **Search on Amazon** use that phrase to open results in a new tab. To share a temporary public demo from the running machine, Cloudflare Quick Tunnels can provide a free URL without an account or a domain. The URL works while the tunnel and app are running. [Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
 
+The **Search for** menu applies to the current photo and crop, including when you started with a sample. Demo cards show descriptive furniture names so you can tell similar results apart.
+
 For a hosted demo, an Oracle Cloud Always Free Ampere A1 VM can run the same Compose stack. Oracle currently documents an allowance equivalent to 2 OCPUs and 12 GB of RAM in the account’s home region. Capacity varies by region, and Oracle can reclaim idle instances. [Oracle Always Free resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)
 
 The [image prompts](demo/image-prompts.md) document how the catalogue photos were made.
@@ -108,7 +110,7 @@ python -m ml.index_catalogue index
 python -m ml.index_catalogue search /path/to/chair.jpg
 ```
 
-The index command defaults to the baseline's `sample.csv`. Supply `--manifest` and `--dataset` to index a different catalogue. The CSV needs `product_id` and `path` columns, with each image path relative to the dataset root. The optional `category` column accepts `chair` and `sofa` and defaults to `chair`. Rerunning the command updates existing paths, keeps their item IDs, and inserts new paths.
+The index command defaults to the baseline's `sample.csv`. Supply `--manifest` and `--dataset` to index a different catalogue. The CSV needs `product_id` and `path` columns, with each image path relative to the dataset root. The optional `category` column accepts `chair` and `sofa` and defaults to `chair`. The optional `title` column supplies a display name of up to 120 characters. Rerunning the command updates existing paths, keeps their item IDs, and inserts new paths.
 
 Search returns up to 12 photos ranked by cosine similarity. Use `--limit` to change the number of results or `--category sofa` to search the sofa catalogue.
 
@@ -135,6 +137,8 @@ Use an item `id` from the search response when submitting feedback. Each match i
 Send the same upload to `POST /search/with-shopping` for a response containing `matches` and `shopping_query`. Both search endpoints default to chairs. Add `?category=sofa` to search sofa photos. CLIP scores prepared descriptions and adds details such as padded arms when the photo supports them. A chair photo can also serve as a style reference for a sofa search. SeatSeek carries visual details over while keeping the selected product type. The query is `null` if the text model or tokenizer is unavailable.
 
 The web app sends `style_reference=true` to `/search/with-shopping` to reorder candidates using shared color, shape, and frame cues. The response includes `style_ranked` when this ranking runs and `style_reasons` for matches with shared cues. Each match's `similarity` is its original image cosine score.
+
+The shopping phrase uses separate estimates for the furniture's overall color and upholstery color. When the estimates agree, SeatSeek can add or correct the main color while keeping compatible shades such as olive green or cognac.
 
 The model loads once at startup. Set `SEATSEEK_DATASET_DIR` if the API should serve photos from a custom catalogue root, or `SEATSEEK_DEVICE=cpu` to run inference on CPU.
 

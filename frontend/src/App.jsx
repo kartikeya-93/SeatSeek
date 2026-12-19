@@ -57,19 +57,13 @@ export default function App() {
     openPhoto({
       name: `Sample ${sampleCategory}.jpg`,
       url: `${import.meta.env.BASE_URL}sample-${sampleCategory}.jpg`,
-      isSample: true,
     });
   }
 
   function changeCategory(event) {
-    const next = event.target.value;
-    setCategory(next);
-    if (source?.isSample) {
-      openSample(next);
-    } else {
-      setResult(null);
-      setError(null);
-    }
+    setCategory(event.target.value);
+    setResult(null);
+    setError(null);
   }
 
   function chooseFile(files) {
@@ -98,14 +92,13 @@ export default function App() {
   async function findMatches(target, previousPhoto = null) {
     setSearchTarget(target);
     setError(null);
-    if (previousPhoto === null) setResult(null);
     try {
       const searchPhoto = previousPhoto ?? await cropPhoto(photo.current, crop);
       const response = await searchProducts(searchPhoto, target);
       setCategory(target);
       setResult({ ...response, photo: searchPhoto });
     } catch (failure) {
-      setError({ message: failure.message, inResults: previousPhoto !== null });
+      setError({ message: failure.message, inResults: result !== null });
     } finally {
       setSearchTarget(null);
     }
@@ -114,7 +107,7 @@ export default function App() {
   const pickPhoto = () => input.current.click();
   const categoryPicker = (
     <label className="category-picker">
-      Category
+      Search for
       <select value={category} onChange={changeCategory} disabled={searching}>
         {Object.entries(CATEGORIES).map(([value, details]) => (
           <option key={value} value={value}>{details.label}</option>
@@ -223,6 +216,7 @@ export default function App() {
             otherCategory={CATEGORIES[otherCategory].label.toLowerCase()}
             onSearchOther={() => findMatches(otherCategory, result.photo)}
             searching={searching}
+            searchingOther={searchTarget === otherCategory}
             error={error?.inResults ? error.message : null}
             headingRef={resultsHeading}
           />

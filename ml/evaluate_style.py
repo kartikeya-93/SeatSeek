@@ -97,7 +97,7 @@ def review_case(api: str, dataset: Path, case: dict, thumbnails: dict[int, bytes
                     data = response.read()
                 with Image.open(BytesIO(data)) as image:
                     thumbnails[item] = resized_jpeg(image, 320, 82)
-            caption = f'{case["target"].title()} {match["product_id"]}'
+            caption = match.get("title") or f'{case["target"].title()} {match["product_id"]}'
             if reasons := match.get("style_reasons"):
                 caption += " · " + " · ".join(reasons)
             cards.append(figure(thumbnails[item], caption))
