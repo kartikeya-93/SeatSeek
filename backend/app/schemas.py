@@ -13,11 +13,13 @@ class SearchMatch(BaseModel):
     product_id: int
     image_url: str
     similarity: float
+    style_reasons: list[str] = Field(default_factory=list)
 
 
 class ShoppingSearch(BaseModel):
     matches: list[SearchMatch]
     shopping_query: str | None
+    style_ranked: bool = False
 
 
 class FeedbackIn(BaseModel):

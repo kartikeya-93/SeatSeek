@@ -12,11 +12,14 @@ from backend.app.schemas import MAX_ITEM_ID, SearchMatch, ShoppingSearch
 from db.catalogue import find_neighbours
 from ml.clip_embedder import prepare_rgb_image
 from ml.product_categories import ProductCategory
+from ml.style_ranking import StyleRanker
 
 
 router = APIRouter()
 MAX_UPLOAD_BYTES = 10 * 1024**2
 MAX_IMAGE_PIXELS = 24_000_000
+RESULT_LIMIT = 12
+STYLE_CANDIDATE_LIMIT = 36
 QUERY_FORMATS = ("JPEG", "PNG", "WEBP")
 CATALOGUE_MEDIA_TYPES = {
     ".jpg": "image/jpeg",
@@ -26,23 +29,28 @@ CATALOGUE_MEDIA_TYPES = {
 }
 
 
-@router.post("/search", max_body_size=MAX_UPLOAD_BYTES + 64 * 1024)
+@router.post("/search", max_body_size=MAX_UPLOAD_BYTES + 64 * 1024, response_model_exclude_unset=True)
 def search(
     request: Request, file: Annotated[UploadFile, File()], category: ProductCategory = ProductCategory.CHAIR,
 ) -> list[SearchMatch]:
     return find_matches(request, encode_upload(request, file), category)
 
 
-@router.post("/search/with-shopping", max_body_size=MAX_UPLOAD_BYTES + 64 * 1024)
+@router.post("/search/with-shopping", max_body_size=MAX_UPLOAD_BYTES + 64 * 1024, response_model_exclude_unset=True)
 def search_with_shopping(
     request: Request, file: Annotated[UploadFile, File()], category: ProductCategory = ProductCategory.CHAIR,
+    style_reference: bool = False,
 ) -> ShoppingSearch:
     embedding = encode_upload(request, file)
     shopping = request.app.state.product_shopping
-    return ShoppingSearch(
-        matches=find_matches(request, embedding, category),
+    ranker = shopping.style_ranker if style_reference and shopping is not None else None
+    response = ShoppingSearch(
+        matches=find_matches(request, embedding, category, ranker=ranker),
         shopping_query=shopping.phrase(embedding, category) if shopping is not None else None,
     )
+    if ranker is not None:
+        response.style_ranked = True
+    return response
 
 
 def encode_upload(request: Request, file: UploadFile) -> np.ndarray:
@@ -65,16 +73,22 @@ def encode_upload(request: Request, file: UploadFile) -> np.ndarray:
         return request.app.state.embedder.encode_rgb_images([rgb])[0]
 
 
-def find_matches(request: Request, embedding: np.ndarray, category: ProductCategory) -> list[SearchMatch]:
+def find_matches(
+    request: Request, embedding: np.ndarray, category: ProductCategory, *, ranker: StyleRanker | None = None,
+) -> list[SearchMatch]:
     with database(request) as connection:
-        matches = find_neighbours(connection, embedding, category=category)
+        matches = find_neighbours(
+            connection, embedding, STYLE_CANDIDATE_LIMIT if ranker is not None else RESULT_LIMIT,
+            category=category, include_embedding=ranker is not None,
+        )
+
+    if ranker is not None:
+        matches = ranker.rank(embedding, matches)[:RESULT_LIMIT]
 
     return [
         SearchMatch(
-            id=match["id"],
-            product_id=match["product_id"],
             image_url=request.url_for("catalogue_image", item_id=match["id"]).path,
-            similarity=match["similarity"],
+            **match,
         )
         for match in matches
     ]

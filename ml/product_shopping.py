@@ -4,6 +4,7 @@ import numpy as np
 
 from ml.clip_embedder import MODEL_CACHE, MODEL_ID, MODEL_REVISION
 from ml.product_categories import ProductCategory
+from ml.style_ranking import StyleRanker
 
 
 CHAIR_STYLES = {
@@ -85,12 +86,11 @@ class ProductShopping:
             MODEL_ID, revision=MODEL_REVISION, cache_dir=MODEL_CACHE, use_safetensors=False,
         ).eval()
 
-        def encode(phrases: list[str]) -> np.ndarray:
+        def encode(prompts: list[str]) -> np.ndarray:
             batches = []
             with torch.inference_mode():
-                for start in range(0, len(phrases), 32):
-                    prompts = [f"a product photo of a {phrase}" for phrase in phrases[start:start + 32]]
-                    inputs = tokenizer(prompts, padding=True, return_tensors="pt")
+                for start in range(0, len(prompts), 32):
+                    inputs = tokenizer(prompts[start:start + 32], padding=True, return_tensors="pt")
                     features = model(**inputs).text_embeds.float()
                     batches.append(torch.nn.functional.normalize(features, dim=1).numpy())
             return np.concatenate(batches)
@@ -107,13 +107,14 @@ class ProductShopping:
                 offsets.append(len(phrases))
 
             self.phrases[category] = phrases
-            self.embeddings[category] = encode(phrases)
+            self.embeddings[category] = encode([f"a product photo of a {phrase}" for phrase in phrases])
             self.style_offsets[category] = offsets
 
         self.shared_style_embeddings = {
-            category: encode([style.format(product=noun) for style in SHARED_STYLES])
+            category: encode([f"a product photo of a {style.format(product=noun)}" for style in SHARED_STYLES])
             for category, noun in STYLE_NOUNS.items()
         }
+        self.style_ranker = StyleRanker(encode)
 
     def phrase(self, image_embedding: np.ndarray, category: ProductCategory) -> str:
         scores = self.embeddings[category] @ image_embedding

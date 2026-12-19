@@ -38,7 +38,7 @@ The [demo catalogue](demo/catalogue.csv) contains 22 chairs and 22 sofas. It inc
 sh scripts/start-demo.sh
 ```
 
-Open `http://127.0.0.1:8090` to try image search and feedback. After searching, use **Find sofas in this style** or **Find chairs in this style** to search the other category with the same crop. Edit the suggested phrase under **Shop for this style**. Both **Compare on Google Shopping** and **Search on Amazon** use that phrase to open results in a new tab. To share a temporary public demo from the running machine, Cloudflare Quick Tunnels can provide a free URL without an account or a domain. The URL works while the tunnel and app are running. [Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
+Open `http://127.0.0.1:8090` to try image search and feedback. After searching, use **Find sofas in this style** or **Find chairs in this style** to search the other category with the same crop. This search gives extra weight to shared colors and shapes. The first three matches can show the details that contributed to their ranking. Edit the suggested phrase under **Shop for this style**. Both **Compare on Google Shopping** and **Search on Amazon** use that phrase to open results in a new tab. To share a temporary public demo from the running machine, Cloudflare Quick Tunnels can provide a free URL without an account or a domain. The URL works while the tunnel and app are running. [Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
 
 For a hosted demo, an Oracle Cloud Always Free Ampere A1 VM can run the same Compose stack. Oracle currently documents an allowance equivalent to 2 OCPUs and 12 GB of RAM in the account’s home region. Capacity varies by region, and Oracle can reclaim idle instances. [Oracle Always Free resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)
 
@@ -123,6 +123,8 @@ curl -H 'Content-Type: application/json' \
 Use an item `id` from the search response when submitting feedback. Each match includes an `image_url` path for loading its catalogue photo from the same API. Use JPEG, PNG, or WebP for catalogue photos and uploads. Uploads can be up to 10 MiB and 24 megapixels.
 
 Send the same upload to `POST /search/with-shopping` for a response containing `matches` and `shopping_query`. Both search endpoints default to chairs. Add `?category=sofa` to search sofa photos. CLIP scores prepared descriptions and adds details such as padded arms when the photo supports them. A chair photo can also serve as a style reference for a sofa search. SeatSeek carries visual details over while keeping the selected product type. The query is `null` if the text model or tokenizer is unavailable.
+
+Add `style_reference=true` to `/search/with-shopping` to reorder candidates using shared color and shape cues. The response includes `style_ranked` when this ranking runs and `style_reasons` for matches with shared cues. Each match's `similarity` is its original image cosine score.
 
 The model loads once at startup. Set `SEATSEEK_DATASET_DIR` if the API should serve photos from a custom catalogue root, or `SEATSEEK_DEVICE=cpu` to run inference on CPU.
 

@@ -41,7 +41,7 @@ function ShoppingSearch({ suggestion, title }) {
   );
 }
 
-function ResultCard({ match, title }) {
+function ResultCard({ match, title, showScore, styleReasons }) {
   const [imageUnavailable, setImageUnavailable] = useState(false);
   const [vote, setVote] = useState(null);
   const [pending, setPending] = useState(false);
@@ -77,8 +77,9 @@ function ResultCard({ match, title }) {
       <div className="result-details">
         <div className="result-caption">
           <h3>{title} {match.product_id}</h3>
-          <span className="score" title="Cosine similarity">{match.similarity.toFixed(3)}</span>
+          {showScore && <span className="score" title="Cosine similarity">{match.similarity.toFixed(3)}</span>}
         </div>
+        {!!styleReasons?.length && <p className="style-reasons">{styleReasons.join(' · ')}</p>}
         <div className="feedback-buttons" role="group" aria-label={`Feedback for result ${match.id}`}>
           <button type="button" aria-pressed={vote === true} disabled={pending || vote !== null} onClick={() => voteForResult(true)}>
             {vote === true ? <Check size={15} aria-hidden="true" /> : <ThumbsUp size={15} aria-hidden="true" />}
@@ -96,13 +97,14 @@ function ResultCard({ match, title }) {
   );
 }
 
-export default function ResultsGrid({ matches, shoppingQuery, category, otherCategory, onSearchOther, searching, error, headingRef }) {
+export default function ResultsGrid({ matches, shoppingQuery, styleRanked, category, otherCategory, onSearchOther, searching, error, headingRef }) {
+  const rankingLabel = styleRanked ? 'Ranked by shared style and visual similarity' : 'Ranked by visual similarity';
   return (
     <section className="results" aria-labelledby="results-title">
       <div className="results-heading">
         <div>
           <h2 id="results-title" ref={headingRef} tabIndex={-1}>Similar {category.label.toLowerCase()}</h2>
-          <p>{matches.length ? 'Ranked by visual similarity' : `No ${category.label.toLowerCase()} in this catalogue.`}</p>
+          <p>{matches.length ? rankingLabel : `No ${category.label.toLowerCase()} in this catalogue.`}</p>
         </div>
         <div className="results-actions">
           {!!matches.length && <span className="result-count">{matches.length} {matches.length === 1 ? 'result' : 'results'}</span>}
@@ -116,7 +118,15 @@ export default function ResultsGrid({ matches, shoppingQuery, category, otherCat
       <ShoppingSearch suggestion={shoppingQuery} title={category.title} />
       {!!matches.length && (
         <ul className="results-grid">
-          {matches.map((match) => <ResultCard key={match.id} match={match} title={category.title} />)}
+          {matches.map((match, index) => (
+            <ResultCard
+              key={match.id}
+              match={match}
+              title={category.title}
+              showScore={!styleRanked}
+              styleReasons={styleRanked && index < 3 ? match.style_reasons : null}
+            />
+          ))}
         </ul>
       )}
     </section>

@@ -101,7 +101,7 @@ export default function App() {
     if (previousPhoto === null) setResult(null);
     try {
       const searchPhoto = previousPhoto ?? await cropPhoto(photo.current, crop);
-      const response = await searchProducts(searchPhoto, target);
+      const response = await searchProducts(searchPhoto, target, { styleReference: previousPhoto !== null });
       setCategory(target);
       setResult({ ...response, photo: searchPhoto });
     } catch (failure) {
@@ -218,6 +218,7 @@ export default function App() {
             key={category}
             matches={result.matches}
             shoppingQuery={result.shopping_query}
+            styleRanked={result.style_ranked === true}
             category={categoryDetails}
             otherCategory={CATEGORIES[otherCategory].label.toLowerCase()}
             onSearchOther={() => findMatches(otherCategory, result.photo)}

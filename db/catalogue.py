@@ -4,7 +4,7 @@ from collections.abc import Iterable
 
 import numpy as np
 from pgvector.psycopg import register_vector
-from psycopg import Connection
+from psycopg import Connection, sql
 from psycopg.rows import dict_row
 
 from ml.product_categories import ProductCategory
@@ -44,6 +44,7 @@ def upsert_items(
 
 def find_neighbours(
     conn: Connection, embedding: np.ndarray, limit: int = 12, *, category: ProductCategory | None = None,
+    include_embedding: bool = False,
 ) -> list[dict]:
     if limit < 1:
         raise ValueError("Result limit must be positive.")
@@ -53,13 +54,13 @@ def find_neighbours(
     register_vector(conn)
     with conn.cursor(row_factory=dict_row) as cursor:
         cursor.execute(
-            """
-            SELECT id, product_id, image_path, embedding <=> %s AS distance
+            sql.SQL("""
+            SELECT id, product_id, image_path, embedding <=> %s AS distance{embedding_column}
             FROM items
             WHERE category = COALESCE(%s, category)
             ORDER BY distance, id
             LIMIT %s
-            """,
+            """).format(embedding_column=sql.SQL(", embedding::real[] AS embedding" if include_embedding else "")),
             (embedding, category.value if category is not None else None, limit),
         )
         matches = cursor.fetchall()
