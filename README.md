@@ -104,7 +104,7 @@ The initial holdout run surfaced gaps for a straight black armless sofa, a dark 
 
 After adding those three styles to the catalog, the black armless sofa and red button-tufted armchair ranked first for their reference photos. The dark brown button-tufted sectional ranked third for its reference. These are targeted checks on the cases that motivated the catalog additions. Some other references still ranked an item with the right color and a different shape.
 
-The black sofa and brown sectional also received shape-specific shopping phrases. The red armchair phrase still omitted button tufting. The shopping phrases on the original 24-photo set stayed the same in this run.
+The black sofa and brown sectional also received shape-specific shopping phrases. A follow-up added `button-tufted back` to the red and black armchair suggestions when the photo supported it. The smooth-backed red chair and cream recliner kept their previous phrases in the 24-photo review.
 
 ## Build and search the catalogue
 

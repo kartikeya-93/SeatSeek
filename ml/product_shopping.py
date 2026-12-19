@@ -46,6 +46,12 @@ ARMLESS_SOFA_CONTRASTS = (
 )
 ARMLESS_SOFA_MARGIN = 0.008
 
+BUTTON_TUFTING_CONTRASTS = (
+    ("a {item} with button tufting and diamond-shaped stitching", "a {item} with stitching but no visible buttons"),
+    ("a {item} with buttons sewn into the backrest", "a {item} with an unadorned upholstered backrest"),
+    ("a Chesterfield {item} with upholstered buttons", "a {item} with seams instead of buttons"),
+)
+
 
 SOFA_STYLES = {
     "brown leather two seater sofa": ("with sloping arms", "with tapered wooden legs", "with sloping arms and tapered wooden legs"),
@@ -112,6 +118,14 @@ def apply_reference_color(phrase: str, color: str | None) -> str:
     return f"{color} {phrase}"
 
 
+def has_button_tufting(scores: np.ndarray) -> bool:
+    diamond_stitching, sewn_buttons, chesterfield = scores
+    # Diamond patterns alone can come from seams.
+    if chesterfield < 0.002:
+        return False
+    return bool(diamond_stitching >= 0.012 or (sewn_buttons >= 0.002 and chesterfield >= 0.015))
+
+
 class ProductShopping:
     def __init__(self):
         import torch
@@ -158,6 +172,13 @@ class ProductShopping:
         self.armless_sofa_index = self.phrases[ProductCategory.SOFA].index(ARMLESS_SOFA)
         armless = encode([f"a product photo of {phrase}" for pair in ARMLESS_SOFA_CONTRASTS for phrase in pair])
         self.armless_sofa_directions = armless[::2] - armless[1::2]
+        tufting = encode([
+            f"a photo of {phrase.format(item=noun)}"
+            for noun in STYLE_NOUNS.values()
+            for pair in BUTTON_TUFTING_CONTRASTS
+            for phrase in pair
+        ]).reshape(len(STYLE_NOUNS), len(BUTTON_TUFTING_CONTRASTS), 2, -1)
+        self.tufting_directions = (tufting[:, :, 0] - tufting[:, :, 1]).mean(axis=0)
         self.style_ranker = StyleRanker(encode)
 
     def phrase(self, image_embedding: np.ndarray, category: ProductCategory) -> str:
@@ -189,5 +210,10 @@ class ProductShopping:
         phrase = self.phrases[category][best_phrase]
         if source_category != category and score_gap >= STYLE_TRANSFER_MARGIN:
             phrase = SHARED_STYLES[style_index].format(product=product)
+
+        # Compare upholstery features before moving a detail to the selected furniture type.
+        if "button tufted" not in phrase.replace("-", " ") and has_button_tufting(self.tufting_directions @ image_embedding):
+            product = "sectional sofa" if "sectional sofa" in phrase else product
+            phrase = f"upholstered {product} with a button-tufted back"
 
         return apply_reference_color(phrase, self.style_ranker.confirmed_color(image_embedding))
